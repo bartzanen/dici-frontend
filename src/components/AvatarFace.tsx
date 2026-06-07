@@ -22,7 +22,7 @@ function BlowfishModel() {
   return <primitive ref={ref} object={scene} position={[0, -5, 0]} />;
 }
 
-export default function AvatarFace({ isActive }: { isActive: boolean }) {
+export default function AvatarFace() {
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -38,7 +38,7 @@ export default function AvatarFace({ isActive }: { isActive: boolean }) {
         width: "100%",
         height: "100%",
       }}
-      className={`${isActive ? "w-60 h-60" : "w-160 h-160"}`}
+      className="w-max h-max"
     >
       <Canvas camera={{ position: [0, 2, 20], fov: 50 }}>
         <ambientLight intensity={1.5} />
