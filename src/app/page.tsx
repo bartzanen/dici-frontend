@@ -3,6 +3,8 @@
 import AvatarFace from "@/components/AvatarFace";
 import { Mic, ChevronDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
+import { sendMessage } from "@/lib/api";
+import TypingIndicator from "@/components/TypingIndicator";
 
 type Message = {
   role: "user" | "ai";
@@ -12,7 +14,9 @@ type Message = {
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+
   const isActive = messages.length > 0;
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -24,11 +28,27 @@ export default function Home() {
     el.scrollTop = el.scrollHeight;
   };
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
     setMessages((prev) => [...prev, { role: "user", text: input }]);
     setInput("");
     userScrolling.current = false;
+    setIsLoading(true);
+
+    setMessages((prev) => [...prev, { role: "ai", text: "" }]);
+
+    await sendMessage(input, (token) => {
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          role: "ai",
+          text: updated[updated.length - 1].text + token,
+        };
+        return updated;
+      });
+    });
+
+    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -49,7 +69,7 @@ export default function Home() {
     >
       <AvatarFace />
 
-      <div className="relative flex flex-col items-center w-full max-w-md gap-4">
+      <div className="relative flex flex-col items-center w-full max-w-xl gap-4">
         <div
           className="flex items-center w-full"
           style={{
@@ -83,7 +103,7 @@ export default function Home() {
               {messages.map((msg, i) => (
                 <div
                   key={i}
-                  className={`text-sm px-4 py-2 rounded-2xl max-w-xs ${msg.role === "user" ? "self-end" : "self-start"}`}
+                  className={`text-base px-4 py-2 rounded-2xl max-w-xs ${msg.role === "user" ? "self-end" : "self-start"}`}
                   style={{
                     background:
                       msg.role === "user"
@@ -96,6 +116,7 @@ export default function Home() {
                   {msg.text}
                 </div>
               ))}
+              {isLoading && <TypingIndicator />}
             </div>
 
             {showScrollBtn && (
