@@ -1,10 +1,18 @@
 "use client";
 
-import AvatarFace from "@/components/AvatarFace";
-import { Mic, ChevronDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import { sendMessage } from "@/lib/api";
+import { Mic, ChevronDown, PanelLeft } from "lucide-react";
+
+import AvatarFace from "@/components/AvatarFace";
 import TypingIndicator from "@/components/TypingIndicator";
+import ConversationPanel from "@/components/ConversationPanel";
+
+import {
+  sendMessage,
+  createConversation,
+  getConversation,
+  deleteConversation,
+} from "@/lib/api";
 
 type Message = {
   role: "user" | "ai";
@@ -16,6 +24,8 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
 
   const isActive = messages.length > 0;
 
@@ -30,6 +40,14 @@ export default function Home() {
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
+
+    let currentConversationId = conversationId;
+    if (!currentConversationId) {
+      const conversation = await createConversation(input.slice(0, 40));
+      setConversationId(conversation.id);
+      currentConversationId = conversation.id;
+    }
+
     setMessages((prev) => [...prev, { role: "user", text: input }]);
     setInput("");
     userScrolling.current = false;
@@ -37,7 +55,12 @@ export default function Home() {
 
     setMessages((prev) => [...prev, { role: "ai", text: "" }]);
 
-    await sendMessage(input, (token) => {
+    const history = messages.map((msg) => ({
+      role: msg.role === "ai" ? "assistant" : "user",
+      content: msg.text,
+    }));
+
+    await sendMessage(input, currentConversationId, history, (token) => {
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = {
@@ -51,9 +74,23 @@ export default function Home() {
     setIsLoading(false);
   };
 
-  useEffect(() => {
-    if (!userScrolling.current) scrollToBottom();
-  }, [messages]);
+  const handleSelectConversation = async (id: number) => {
+    const conversation = await getConversation(id);
+    setConversationId(id);
+    setMessages(
+      conversation.messages.map((m) => ({
+        role: m.role === "assistant" ? "ai" : "user",
+        text: m.content,
+      })),
+    );
+    setIsPanelOpen(false);
+  };
+
+  const handleNewConversation = () => {
+    setMessages([]);
+    setConversationId(null);
+    setIsPanelOpen(false);
+  };
 
   const handleScroll = () => {
     const el = chatContainerRef.current;
@@ -62,6 +99,15 @@ export default function Home() {
     userScrolling.current = !atBottom;
     setShowScrollBtn(!atBottom);
   };
+
+  const handleDeleteConversation = async (id: number) => {
+    await deleteConversation(id);
+    if (conversationId === id) handleNewConversation();
+  };
+
+  useEffect(() => {
+    if (!userScrolling.current) scrollToBottom();
+  }, [messages]);
 
   return (
     <main
@@ -141,6 +187,25 @@ export default function Home() {
           </div>
         )}
       </div>
+      <button
+        onClick={() => setIsPanelOpen((prev) => !prev)}
+        className="fixed left-4 top-3 w-9 h-9 rounded-full flex items-center justify-center z-50"
+        style={{
+          background: "var(--background-surface)",
+          border: "0.5px solid var(--border-subtle)",
+          color: "var(--text-muted)",
+        }}
+      >
+        <PanelLeft size={16} />
+      </button>
+
+      <ConversationPanel
+        isOpen={isPanelOpen}
+        onSelect={handleSelectConversation}
+        onNew={handleNewConversation}
+        onDelete={handleDeleteConversation}
+        currentId={conversationId}
+      />
     </main>
   );
 }
