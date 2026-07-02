@@ -27,6 +27,7 @@ import {
 import { getDueCount } from "@/lib/flashcards";
 import { incrementMessagesSent } from "@/lib/stats";
 import { getStorageConsent, setStorageConsent } from "@/lib/storage";
+import { LanguageProvider, useLang } from "@/lib/i18n";
 
 type Message = {
   role: "user" | "ai";
@@ -40,7 +41,8 @@ const SUGGESTIONS = [
   "Parliamo del weekend",
 ];
 
-export default function Home() {
+function Home() {
+  const { t } = useLang();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -130,7 +132,7 @@ export default function Home() {
           ...updated,
           {
             role: "ai",
-            text: "Ops, qualcosa è andato storto. Riprova tra un attimo.",
+            text: t.home.errorMessage,
             error: true,
           },
         ];
@@ -235,8 +237,8 @@ export default function Home() {
       <input
         ref={inputRef}
         type="text"
-        placeholder="Di' qualcosa..."
-        aria-label="Messaggio"
+        placeholder={t.home.placeholder}
+        aria-label={t.home.messageLabel}
         className="flex-1 bg-transparent outline-none text-sm min-w-0"
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -244,14 +246,14 @@ export default function Home() {
       />
       <button
         type="button"
-        aria-label="Input vocale"
+        aria-label={t.home.micLabel}
         className="icon-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
       >
         <Mic size={15} />
       </button>
       <button
         type="button"
-        aria-label="Invia messaggio"
+        aria-label={t.home.sendLabel}
         onClick={() => handleSend()}
         disabled={!input.trim() || isLoading}
         className="send-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
@@ -277,7 +279,7 @@ export default function Home() {
           role="status"
           className="toast fixed top-20 left-1/2 -translate-x-1/2 z-60 flex items-center gap-2 text-sm px-5 py-2.5 rounded-full"
         >
-          🎉 Sfida completata — a domani!
+          {t.home.challengeToast}
         </div>
       )}
 
@@ -289,10 +291,10 @@ export default function Home() {
 
           <div className="flex flex-col items-center gap-1 pb-8 text-center fade-in">
             <h1 className="text-2xl font-medium tracking-tight">
-              Ciao, sono Dici
+              {t.home.title}
             </h1>
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              Il tuo tutor d&apos;italiano. Scrivi qualcosa per iniziare.
+              {t.home.subtitle}
             </p>
           </div>
 
@@ -357,7 +359,7 @@ export default function Home() {
               <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-10 fade-in">
                 <button
                   type="button"
-                  aria-label="Vai in fondo"
+                  aria-label={t.home.scrollLabel}
                   onClick={() => {
                     userScrolling.current = false;
                     scrollToBottom();
@@ -377,9 +379,7 @@ export default function Home() {
 
       <button
         type="button"
-        aria-label={
-          isPanelOpen ? "Chiudi cronologia" : "Apri cronologia conversazioni"
-        }
+        aria-label={isPanelOpen ? t.home.historyClose : t.home.historyOpen}
         onClick={() => setIsPanelOpen((prev) => !prev)}
         className="icon-btn-surface fixed left-4 top-4 w-9 h-9 rounded-full flex items-center justify-center z-50 cursor-pointer"
       >
@@ -422,5 +422,13 @@ export default function Home() {
         currentId={conversationId}
       />
     </main>
+  );
+}
+
+export default function Page() {
+  return (
+    <LanguageProvider>
+      <Home />
+    </LanguageProvider>
   );
 }

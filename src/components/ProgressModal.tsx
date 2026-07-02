@@ -14,6 +14,7 @@ import {
   getTotalChallengesCompleted,
 } from "@/lib/challenges";
 import { getMessagesSent, getVocabStats, VocabStats } from "@/lib/stats";
+import { useLang } from "@/lib/i18n";
 
 type Props = {
   isOpen: boolean;
@@ -28,6 +29,7 @@ type Stats = {
 };
 
 export default function ProgressModal({ isOpen, onClose }: Props) {
+  const { t } = useLang();
   const [stats, setStats] = useState<Stats | null>(null);
 
   useEffect(() => {
@@ -59,23 +61,23 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
     {
       icon: <MessageCircle size={14} />,
       value: String(messages),
-      label: messages === 1 ? "messaggio inviato" : "messaggi inviati",
+      label: t.progress.messages(messages),
     },
     {
       icon: <Target size={14} />,
       value: String(challenges),
-      label: challenges === 1 ? "sfida completata" : "sfide completate",
+      label: t.progress.challenges(challenges),
     },
     {
       icon: <Layers size={14} />,
       value: String(vocab.mastered),
-      label: vocab.mastered === 1 ? "parola imparata" : "parole imparate",
+      label: t.progress.mastered(vocab.mastered),
     },
     {
       icon: <Percent size={14} />,
       value:
         vocab.accuracy === null ? "—" : `${Math.round(vocab.accuracy * 100)}%`,
-      label: "precisione ripassi",
+      label: t.progress.accuracy,
     },
   ];
 
@@ -84,7 +86,7 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
       className="fixed inset-0 z-60 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="I tuoi progressi"
+      aria-label={t.progress.label}
     >
       <div
         onClick={onClose}
@@ -98,7 +100,7 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
           style={{ color: "var(--accent)" }}
         >
           <TrendingUp size={13} />
-          I tuoi progressi
+          {t.progress.label}
         </div>
 
         <div
@@ -116,17 +118,13 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
           />
           <div className="flex flex-col">
             <span className="text-lg font-medium leading-tight">
-              {streak > 0
-                ? `${streak} ${streak === 1 ? "giorno" : "giorni"} di fila`
-                : "Nessuna serie attiva"}
+              {streak > 0 ? t.progress.streak(streak) : t.progress.noStreak}
             </span>
             <span
               className="text-xs"
               style={{ color: "var(--text-secondary)" }}
             >
-              {streak > 0
-                ? "Completa la sfida di oggi per continuare!"
-                : "Completa la sfida del giorno per iniziarne una."}
+              {streak > 0 ? t.progress.streakHint : t.progress.noStreakHint}
             </span>
           </div>
         </div>
@@ -162,9 +160,9 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-[11px]">
-            <span style={{ color: "var(--text-secondary)" }}>Vocabolario</span>
+            <span style={{ color: "var(--text-secondary)" }}>{t.progress.vocab}</span>
             <span style={{ color: "var(--text-muted)" }}>
-              {vocab.mastered} su {vocab.total} imparate
+              {t.progress.vocabCount(vocab.mastered, vocab.total)}
             </span>
           </div>
           <div
@@ -190,21 +188,21 @@ export default function ProgressModal({ isOpen, onClose }: Props) {
                 className="w-2 h-2 rounded-full"
                 style={{ background: "var(--accent)" }}
               />
-              Imparate
+              {t.progress.legendMastered}
             </span>
             <span className="flex items-center gap-1.5">
               <span
                 className="w-2 h-2 rounded-full"
                 style={{ background: "var(--accent-border)" }}
               />
-              In corso
+              {t.progress.legendLearning}
             </span>
             <span className="flex items-center gap-1.5">
               <span
                 className="w-2 h-2 rounded-full"
                 style={{ background: "var(--border)" }}
               />
-              Nuove
+              {t.progress.legendFresh}
             </span>
           </div>
         </div>

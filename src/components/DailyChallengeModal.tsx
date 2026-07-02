@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Target, Check } from "lucide-react";
 import { Challenge } from "@/lib/challenges";
+import { useLang } from "@/lib/i18n";
 
 type Props = {
   isOpen: boolean;
@@ -34,9 +35,11 @@ export default function DailyChallengeModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
+  const { lang, t } = useLang();
+
   if (!isOpen) return null;
 
-  const today = new Date().toLocaleDateString("it-IT", {
+  const today = new Date().toLocaleDateString(t.locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -47,7 +50,7 @@ export default function DailyChallengeModal({
       className="fixed inset-0 z-60 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Sfida del giorno"
+      aria-label={t.challenge.label}
     >
       <div
         onClick={onClose}
@@ -62,7 +65,7 @@ export default function DailyChallengeModal({
             style={{ color: "var(--accent)" }}
           >
             <Target size={13} />
-            Sfida del giorno
+            {t.challenge.label}
           </div>
           <span
             className="text-[11px] capitalize"
@@ -74,7 +77,7 @@ export default function DailyChallengeModal({
 
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-medium tracking-tight">
-            {challenge.title}
+            {lang === "en" ? challenge.titleEn : challenge.title}
           </h2>
           <span
             className="self-start text-[11px] px-2.5 py-0.5 rounded-full"
@@ -84,7 +87,7 @@ export default function DailyChallengeModal({
               background: `${DIFFICULTY_COLORS[challenge.difficulty]}14`,
             }}
           >
-            {challenge.difficulty}
+            {t.challenge.difficulty[challenge.difficulty]}
           </span>
         </div>
 
@@ -92,7 +95,7 @@ export default function DailyChallengeModal({
           className="text-sm leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          {challenge.description}
+          {lang === "en" ? challenge.descriptionEn : challenge.description}
         </p>
 
         {completed ? (
@@ -105,7 +108,7 @@ export default function DailyChallengeModal({
             }}
           >
             <Check size={15} />
-            Completata — torna domani!
+            {t.challenge.completed}
           </div>
         ) : (
           <button
@@ -113,7 +116,7 @@ export default function DailyChallengeModal({
             onClick={onAccept}
             className="send-btn text-sm font-medium py-2.5 rounded-full cursor-pointer"
           >
-            Accetta la sfida
+            {t.challenge.accept}
           </button>
         )}
       </div>

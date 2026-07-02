@@ -8,6 +8,7 @@ import {
   getDueCards,
   reviewCard,
 } from "@/lib/flashcards";
+import { useLang } from "@/lib/i18n";
 
 type Props = {
   isOpen: boolean;
@@ -17,6 +18,7 @@ type Props = {
 type Phase = "review" | "done" | "empty";
 
 export default function FlashcardsModal({ isOpen, onClose }: Props) {
+  const { t } = useLang();
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -69,7 +71,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
       className="fixed inset-0 z-60 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Flashcard"
+      aria-label={t.flashcards.label}
     >
       <div
         onClick={onClose}
@@ -84,7 +86,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
             style={{ color: "var(--accent)" }}
           >
             <Layers size={13} />
-            Flashcard
+            {t.flashcards.label}
           </div>
           {phase === "review" && (
             <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -116,9 +118,9 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
           >
             <Check size={22} style={{ color: "#7ec9a0" }} />
             <p className="text-sm leading-relaxed">
-              Tutto ripassato per ora!
+              {t.flashcards.emptyLine1}
               <br />
-              Le prossime carte arriveranno tra poco.
+              {t.flashcards.emptyLine2}
             </p>
             <button
               type="button"
@@ -126,7 +128,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
               className="chip flex items-center gap-2 text-xs px-4 py-2 rounded-full cursor-pointer"
             >
               <RotateCcw size={12} />
-              Ripassa lo stesso
+              {t.flashcards.practiceAnyway}
             </button>
           </div>
         )}
@@ -137,7 +139,9 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
               type="button"
               onClick={() => setFlipped((f) => !f)}
               className="flip-card w-full h-52 cursor-pointer"
-              aria-label={flipped ? "Mostra la parola" : "Mostra la traduzione"}
+              aria-label={
+                flipped ? t.flashcards.showWord : t.flashcards.showTranslation
+              }
             >
               <div className={`flip-inner ${flipped ? "flip-flipped" : ""}`}>
                 <div className="flip-face flex flex-col items-center justify-center gap-3 px-6">
@@ -148,7 +152,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
                     className="text-[11px] uppercase tracking-wider"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    Tocca per girare
+                    {t.flashcards.flipHint}
                   </span>
                 </div>
                 <div className="flip-face flip-back flex flex-col items-center justify-center gap-3 px-6">
@@ -179,7 +183,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
                 className="answer-btn answer-no flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-full cursor-pointer"
               >
                 <X size={15} />
-                Ancora no
+                {t.flashcards.answerNo}
               </button>
               <button
                 type="button"
@@ -187,7 +191,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
                 className="answer-btn answer-yes flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-full cursor-pointer"
               >
                 <Check size={15} />
-                La sapevo
+                {t.flashcards.answerYes}
               </button>
             </div>
           </>
@@ -199,20 +203,18 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
               {knownCount === cards.length ? "🏆" : "✨"}
             </span>
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              Hai ripassato {cards.length}{" "}
-              {cards.length === 1 ? "carta" : "carte"}:{" "}
+              {t.flashcards.doneSummary(cards.length)}
               <span style={{ color: "var(--text-primary)" }}>
-                {knownCount} {knownCount === 1 ? "corretta" : "corrette"}
+                {t.flashcards.doneKnown(knownCount)}
               </span>
-              {knownCount < cards.length &&
-                " — le altre torneranno più spesso."}
+              {knownCount < cards.length && t.flashcards.doneRest}
             </p>
             <button
               type="button"
               onClick={onClose}
               className="send-btn text-sm font-medium px-8 py-2.5 rounded-full cursor-pointer"
             >
-              Chiudi
+              {t.flashcards.close}
             </button>
           </div>
         )}
@@ -222,7 +224,7 @@ export default function FlashcardsModal({ isOpen, onClose }: Props) {
           style={{ color: "var(--text-muted)" }}
         >
           <MessageCircle size={11} />
-          Presto: le parole sbagliate in chat finiranno qui
+          {t.flashcards.futureHint}
         </p>
       </div>
     </div>

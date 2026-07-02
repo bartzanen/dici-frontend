@@ -4,6 +4,9 @@ export type Challenge = {
   id: string;
   title: string;
   description: string;
+  /** English versions shown when the UI language is set to English. */
+  titleEn: string;
+  descriptionEn: string;
   difficulty: "Facile" | "Media" | "Difficile";
 };
 
@@ -13,6 +16,9 @@ export const CHALLENGES: Challenge[] = [
     title: "La colazione ideale",
     description:
       "Descrivi la tua colazione ideale in almeno tre frasi. Cosa mangi, dove sei, con chi?",
+    titleEn: 'The ideal breakfast',
+    descriptionEn:
+      'Describe your ideal breakfast in at least three sentences. What do you eat, where are you, who are you with?',
     difficulty: "Facile",
   },
   {
@@ -20,6 +26,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Il weekend scorso",
     description:
       "Racconta cosa hai fatto lo scorso weekend usando il passato prossimo almeno tre volte.",
+    titleEn: 'Last weekend',
+    descriptionEn:
+      'Tell what you did last weekend, using the passato prossimo at least three times.',
     difficulty: "Media",
   },
   {
@@ -27,6 +36,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Al ristorante",
     description:
       "Immagina di essere in una trattoria a Roma. Ordina un antipasto, un primo e qualcosa da bere.",
+    titleEn: 'At the restaurant',
+    descriptionEn:
+      "Imagine you're in a trattoria in Rome. Order a starter, a first course and something to drink.",
     difficulty: "Facile",
   },
   {
@@ -34,6 +46,9 @@ export const CHALLENGES: Challenge[] = [
     title: "La tua città",
     description:
       "Descrivi la tua città a un amico italiano che vuole visitarla. Cosa deve assolutamente vedere?",
+    titleEn: 'Your city',
+    descriptionEn:
+      'Describe your city to an Italian friend who wants to visit. What do they absolutely have to see?',
     difficulty: "Media",
   },
   {
@@ -41,6 +56,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Progetti futuri",
     description:
       "Parla dei tuoi progetti per il futuro usando il futuro semplice: dove vivrai, cosa farai?",
+    titleEn: 'Future plans',
+    descriptionEn:
+      'Talk about your plans for the future using the futuro semplice: where will you live, what will you do?',
     difficulty: "Media",
   },
   {
@@ -48,6 +66,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Chiedere indicazioni",
     description:
       "Sei perso a Firenze e devi arrivare al Duomo. Chiedi indicazioni a un passante.",
+    titleEn: 'Asking for directions',
+    descriptionEn:
+      "You're lost in Florence and need to get to the Duomo. Ask a passerby for directions.",
     difficulty: "Facile",
   },
   {
@@ -55,6 +76,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Consiglia qualcosa",
     description:
       "Consiglia un film o un libro che ti è piaciuto e spiega perché, senza usare la parola “bello”.",
+    titleEn: 'Recommend something',
+    descriptionEn:
+      "Recommend a film or book you enjoyed and explain why — without using the word “bello”.",
     difficulty: "Media",
   },
   {
@@ -62,6 +86,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Penso che...",
     description:
       "Esprimi tre opinioni personali iniziando con “penso che”, “credo che” o “mi sembra che”. Attento al congiuntivo!",
+    titleEn: 'I think that...',
+    descriptionEn:
+      'Express three personal opinions starting with “penso che”, “credo che” or “mi sembra che”. Watch out for the subjunctive!',
     difficulty: "Difficile",
   },
   {
@@ -69,6 +96,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Al mercato",
     description:
       "Fai la spesa al mercato: chiedi i prezzi, contratta un po' e compra frutta e verdura per la settimana.",
+    titleEn: 'At the market',
+    descriptionEn:
+      'Do your shopping at the market: ask prices, haggle a little, and buy fruit and vegetables for the week.',
     difficulty: "Facile",
   },
   {
@@ -76,6 +106,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Da bambino...",
     description:
       "Racconta un ricordo d'infanzia usando l'imperfetto: com'era la tua vita, cosa facevi di solito?",
+    titleEn: 'As a child...',
+    descriptionEn:
+      'Share a childhood memory using the imperfetto: what was your life like, what did you usually do?',
     difficulty: "Media",
   },
   {
@@ -83,6 +116,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Se vincessi la lotteria...",
     description:
       "Cosa faresti se vincessi un milione di euro? Usa il periodo ipotetico almeno due volte.",
+    titleEn: 'If you won the lottery...',
+    descriptionEn:
+      'What would you do if you won a million euros? Use the hypothetical construction at least twice.',
     difficulty: "Difficile",
   },
   {
@@ -90,6 +126,9 @@ export const CHALLENGES: Challenge[] = [
     title: "La prenotazione",
     description:
       "Telefona a un albergo per prenotare una camera: date, tipo di camera, colazione inclusa?",
+    titleEn: 'The booking',
+    descriptionEn:
+      'Call a hotel to book a room: dates, room type, is breakfast included?',
     difficulty: "Facile",
   },
   {
@@ -97,6 +136,9 @@ export const CHALLENGES: Challenge[] = [
     title: "La stagione preferita",
     description:
       "Qual è la tua stagione preferita e perché? Descrivi il tempo, i colori e cosa ti piace fare.",
+    titleEn: 'Favorite season',
+    descriptionEn:
+      "What's your favorite season and why? Describe the weather, the colors and what you like to do.",
     difficulty: "Facile",
   },
   {
@@ -104,6 +146,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Il colloquio",
     description:
       "Sei a un colloquio di lavoro in Italia. Presentati: chi sei, cosa sai fare, perché vuoi il lavoro.",
+    titleEn: 'The interview',
+    descriptionEn:
+      "You're at a job interview in Italy. Introduce yourself: who you are, what you can do, why you want the job.",
     difficulty: "Difficile",
   },
 ];

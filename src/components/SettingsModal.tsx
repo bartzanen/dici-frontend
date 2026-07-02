@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Database, MonitorCog, RefreshCw } from "lucide-react";
+import { Settings, Database, MonitorCog, RefreshCw, Languages } from "lucide-react";
 import { API_URL, pingServer } from "@/lib/api";
+import { Lang, useLang } from "@/lib/i18n";
 
 type Props = {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export default function SettingsModal({
   storageEnabled,
   onStorageChange,
 }: Props) {
+  const { lang, setLang, t } = useLang();
   const [ping, setPing] = useState<PingState>({ status: "idle" });
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export default function SettingsModal({
       className="fixed inset-0 z-60 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Impostazioni"
+      aria-label={t.settings.label}
     >
       <div
         onClick={onClose}
@@ -69,7 +71,7 @@ export default function SettingsModal({
           style={{ color: "var(--accent)" }}
         >
           <Settings size={13} />
-          Impostazioni
+          {t.settings.label}
         </div>
 
         {/* Storage */}
@@ -82,13 +84,12 @@ export default function SettingsModal({
                 style={{ color: "var(--text-secondary)" }}
               />
               <div className="flex flex-col gap-0.5">
-                <span className="text-sm">Memoria locale</span>
+                <span className="text-sm">{t.settings.storageTitle}</span>
                 <span
                   className="text-xs leading-relaxed"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  Salva flashcard, sfide e statistiche in questo browser.
-                  Nessun dato lascia il tuo dispositivo.
+                  {t.settings.storageDesc}
                 </span>
               </div>
             </div>
@@ -96,7 +97,7 @@ export default function SettingsModal({
               type="button"
               role="switch"
               aria-checked={storageEnabled}
-              aria-label="Memoria locale"
+              aria-label={t.settings.storageTitle}
               onClick={() => onStorageChange(!storageEnabled)}
               className={`switch shrink-0 mt-0.5 ${storageEnabled ? "switch-on" : ""}`}
             >
@@ -105,9 +106,65 @@ export default function SettingsModal({
           </div>
           {!storageEnabled && (
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Disattivata: i progressi durano solo finché la pagina è aperta.
+              {t.settings.storageOff}
             </p>
           )}
+        </div>
+
+        <div
+          className="h-px"
+          style={{ background: "var(--border)" }}
+          aria-hidden="true"
+        />
+
+        {/* Instructions language */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex gap-2.5">
+            <Languages
+              size={16}
+              className="shrink-0 mt-0.5"
+              style={{ color: "var(--text-secondary)" }}
+            />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{t.settings.languageTitle}</span>
+              <span
+                className="text-xs leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {t.settings.languageDesc}
+              </span>
+            </div>
+          </div>
+          <div
+            className="flex shrink-0 rounded-full p-0.5"
+            style={{
+              background: "var(--background-hover)",
+              border: "0.5px solid var(--border-subtle)",
+            }}
+            role="radiogroup"
+            aria-label={t.settings.languageTitle}
+          >
+            {(["it", "en"] as Lang[]).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={lang === option}
+                onClick={() => setLang(option)}
+                className="text-[11px] uppercase px-2.5 py-1 rounded-full cursor-pointer transition-colors"
+                style={
+                  lang === option
+                    ? {
+                        color: "var(--accent)",
+                        background: "var(--accent-subtle)",
+                      }
+                    : { color: "var(--text-muted)" }
+                }
+              >
+                {option}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div
@@ -125,13 +182,12 @@ export default function SettingsModal({
               style={{ color: "var(--text-secondary)" }}
             />
             <div className="flex flex-col gap-0.5">
-              <span className="text-sm">Modello locale</span>
+              <span className="text-sm">{t.settings.modelTitle}</span>
               <span
                 className="text-xs leading-relaxed"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Dici si collega al modello linguistico in esecuzione sul tuo
-                computer:{" "}
+                {t.settings.modelDesc}
                 <code style={{ color: "var(--accent)" }}>{API_URL}</code>
               </span>
             </div>
@@ -148,7 +204,7 @@ export default function SettingsModal({
                 size={12}
                 className={ping.status === "checking" ? "animate-spin" : ""}
               />
-              Verifica connessione
+              {t.settings.checkConnection}
             </button>
 
             {ping.status === "online" && (
@@ -160,7 +216,8 @@ export default function SettingsModal({
                   className="w-1.5 h-1.5 rounded-full"
                   style={{ background: "#7ec9a0" }}
                 />
-                Connesso{ping.latencyMs !== null && ` · ${ping.latencyMs} ms`}
+                {t.settings.connected}
+                {ping.latencyMs !== null && ` · ${ping.latencyMs} ms`}
               </span>
             )}
             {ping.status === "offline" && (
@@ -172,7 +229,7 @@ export default function SettingsModal({
                   className="w-1.5 h-1.5 rounded-full"
                   style={{ background: "var(--danger)" }}
                 />
-                Non raggiungibile
+                {t.settings.unreachable}
               </span>
             )}
           </div>
@@ -182,8 +239,7 @@ export default function SettingsModal({
               className="text-[11px] leading-relaxed"
               style={{ color: "var(--text-muted)" }}
             >
-              Controlla che il modello sia avviato sul tuo computer e che
-              risponda su {API_URL}.
+              {t.settings.unreachableHint(API_URL)}
             </p>
           )}
         </div>

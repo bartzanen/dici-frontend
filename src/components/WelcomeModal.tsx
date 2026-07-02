@@ -1,7 +1,8 @@
 "use client";
 
-import { Database, MonitorCog } from "lucide-react";
+import { Database, MonitorCog, Languages } from "lucide-react";
 import { API_URL } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 
 type Props = {
   isOpen: boolean;
@@ -9,6 +10,8 @@ type Props = {
 };
 
 export default function WelcomeModal({ isOpen, onChoose }: Props) {
+  const { lang, setLang, t } = useLang();
+
   if (!isOpen) return null;
 
   return (
@@ -16,21 +19,29 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
       className="fixed inset-0 z-70 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Benvenuto su Dici"
+      aria-label={t.welcome.title}
     >
       <div aria-hidden="true" className="absolute inset-0 bg-black/60 fade-in" />
 
       <div className="modal-card relative w-full max-w-md rounded-3xl p-7 flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => setLang(lang === "it" ? "en" : "it")}
+          className="chip absolute top-5 right-5 flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full cursor-pointer"
+        >
+          <Languages size={12} />
+          {t.welcome.switchTo}
+        </button>
+
+        <div className="flex flex-col gap-1.5 pr-24">
           <h2 className="text-2xl font-medium tracking-tight">
-            Ciao, benvenuto su Dici! 👋
+            {t.welcome.title}
           </h2>
           <p
             className="text-sm leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Dici è il tuo tutor personale d&apos;italiano: chiacchiera, ti
-            corregge e ti propone sfide e flashcard per imparare ogni giorno.
+            {t.welcome.intro}
           </p>
         </div>
 
@@ -51,11 +62,11 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
             style={{ color: "var(--text-secondary)" }}
           >
             <span style={{ color: "var(--text-primary)" }}>
-              Il modello gira sul tuo computer.
-            </span>{" "}
-            Per chattare devi avviare il modello linguistico in locale su{" "}
-            <code style={{ color: "var(--accent)" }}>{API_URL}</code>. Puoi
-            verificare la connessione in qualsiasi momento dalle Impostazioni.
+              {t.welcome.modelTitle}
+            </span>
+            {t.welcome.modelDesc}
+            <code style={{ color: "var(--accent)" }}>{API_URL}</code>
+            {t.welcome.modelDescEnd}
           </p>
         </div>
 
@@ -76,11 +87,9 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
             style={{ color: "var(--text-secondary)" }}
           >
             <span style={{ color: "var(--text-primary)" }}>
-              Vuoi salvare i tuoi progressi su questo dispositivo?
-            </span>{" "}
-            Flashcard, sfide e statistiche possono essere salvate solo qui, nel
-            tuo browser (localStorage/IndexedDB). Nessun dato viene inviato
-            altrove, e puoi cambiare idea quando vuoi dalle Impostazioni.
+              {t.welcome.storageTitle}
+            </span>
+            {t.welcome.storageDesc}
           </p>
         </div>
 
@@ -90,14 +99,14 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
             onClick={() => onChoose(false)}
             className="chip flex-1 text-sm py-2.5 rounded-full cursor-pointer"
           >
-            No, grazie
+            {t.welcome.decline}
           </button>
           <button
             type="button"
             onClick={() => onChoose(true)}
             className="send-btn flex-1 text-sm font-medium py-2.5 rounded-full cursor-pointer"
           >
-            Sì, salva i progressi
+            {t.welcome.accept}
           </button>
         </div>
       </div>

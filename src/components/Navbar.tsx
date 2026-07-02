@@ -1,6 +1,7 @@
 "use client";
 
 import { Target, Check, Layers, TrendingUp, Settings } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 type Props = {
   onChallengeClick: () => void;
@@ -19,6 +20,7 @@ export default function Navbar({
   onProgressClick,
   onSettingsClick,
 }: Props) {
+  const { t } = useLang();
   return (
     <div className="fixed top-4 left-0 right-0 flex justify-center z-50 pointer-events-none">
       <nav
@@ -43,7 +45,7 @@ export default function Navbar({
           style={{ color: "var(--accent)" }}
         >
           {challengeCompleted ? <Check size={12} /> : <Target size={12} />}
-          Sfida del giorno
+          {t.nav.challenge}
           {!challengeCompleted && (
             <span
               aria-hidden="true"
@@ -59,7 +61,7 @@ export default function Navbar({
           className="nav-link flex items-center gap-1.5 text-xs px-4 py-2 rounded-full cursor-pointer"
         >
           <Layers size={12} />
-          Flashcard
+          {t.nav.flashcards}
           {flashcardsDue > 0 && (
             <span
               className="text-[10px] leading-none px-1.5 py-0.5 rounded-full"
@@ -80,13 +82,13 @@ export default function Navbar({
           className="nav-link flex items-center gap-1.5 text-xs px-4 py-2 rounded-full cursor-pointer"
         >
           <TrendingUp size={12} />
-          Progressi
+          {t.nav.progress}
         </button>
 
         <button
           type="button"
           onClick={onSettingsClick}
-          aria-label="Impostazioni"
+          aria-label={t.nav.settings}
           className="nav-link flex items-center text-xs px-3 py-2 rounded-full cursor-pointer"
         >
           <Settings size={13} />

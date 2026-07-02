@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getConversations } from "@/lib/api";
 import { Trash2, Plus, MessageSquare } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 type Conversation = {
   id: number;
@@ -19,15 +20,7 @@ type Props = {
   currentId: number | null;
 };
 
-function formatDate(iso: string) {
-  const date = new Date(iso);
-  if (isNaN(date.getTime())) return "";
-  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
-  if (days <= 0) return "Oggi";
-  if (days === 1) return "Ieri";
-  if (days < 7) return `${days} giorni fa`;
-  return date.toLocaleDateString("it-IT", { day: "numeric", month: "short" });
-}
+
 
 export default function ConversationPanel({
   isOpen,
@@ -37,7 +30,18 @@ export default function ConversationPanel({
   onDelete,
   currentId,
 }: Props) {
+  const { t } = useLang();
   const [conversations, setConversations] = useState<Conversation[]>([]);
+
+  const formatDate = (iso: string) => {
+    const date = new Date(iso);
+    if (isNaN(date.getTime())) return "";
+    const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+    if (days <= 0) return t.panel.today;
+    if (days === 1) return t.panel.yesterday;
+    if (days < 7) return t.panel.daysAgo(days);
+    return date.toLocaleDateString(t.locale, { day: "numeric", month: "short" });
+  };
 
   const fetchConversations = () => {
     getConversations()
@@ -63,7 +67,7 @@ export default function ConversationPanel({
       />
 
       <aside
-        aria-label="Cronologia conversazioni"
+        aria-label={t.panel.label}
         className="fixed top-0 left-0 h-full z-40 flex flex-col pt-16 pb-6 px-3 gap-1.5 overflow-y-auto scrollbar-hide"
         style={{
           width: "280px",
@@ -80,14 +84,14 @@ export default function ConversationPanel({
           className="panel-new flex items-center gap-2 text-sm px-3 py-2.5 rounded-xl w-full cursor-pointer mb-2"
         >
           <Plus size={15} />
-          Nuova conversazione
+          {t.panel.newConversation}
         </button>
 
         <p
           className="text-[11px] uppercase tracking-wider px-2 pb-1"
           style={{ color: "var(--text-muted)" }}
         >
-          Recenti
+          {t.panel.recent}
         </p>
 
         {conversations.length === 0 && (
@@ -97,9 +101,9 @@ export default function ConversationPanel({
           >
             <MessageSquare size={20} strokeWidth={1.5} />
             <p className="text-xs leading-relaxed">
-              Nessuna conversazione.
+              {t.panel.emptyLine1}
               <br />
-              Inizia a chattare!
+              {t.panel.emptyLine2}
             </p>
           </div>
         )}
@@ -114,7 +118,7 @@ export default function ConversationPanel({
               }`}
             >
               <span className="text-sm truncate w-full">
-                {c.title || "Senza titolo"}
+                {c.title || t.panel.untitled}
               </span>
               <span
                 className="text-[11px]"
@@ -125,7 +129,7 @@ export default function ConversationPanel({
             </button>
             <button
               type="button"
-              aria-label={`Elimina "${c.title}"`}
+              aria-label={t.panel.deleteLabel(c.title)}
               onClick={async () => {
                 await onDelete(c.id);
                 fetchConversations();
