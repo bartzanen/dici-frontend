@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import PufferfishMark from "@/components/PufferfishMark";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
@@ -15,10 +16,9 @@ export default function AppleIcon() {
           alignItems: "center",
           justifyContent: "center",
           background: "#0d0d0f",
-          fontSize: 110,
         }}
       >
-        🐡
+        <PufferfishMark size={150} />
       </div>
     ),
     size,

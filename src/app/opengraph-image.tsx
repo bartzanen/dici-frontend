@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import PufferfishMark from "@/components/PufferfishMark";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -20,7 +21,9 @@ export default function OpenGraphImage() {
           gap: 24,
         }}
       >
-        <div style={{ fontSize: 120, display: "flex" }}>🐡</div>
+        <div style={{ display: "flex" }}>
+          <PufferfishMark size={190} />
+        </div>
         <div
           style={{
             fontSize: 110,
