@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Mic, ChevronDown, PanelLeft, ArrowUp, Square } from "lucide-react";
+import {
+  Mic,
+  ChevronDown,
+  PanelLeft,
+  ArrowUp,
+  Square,
+  TriangleAlert,
+} from "lucide-react";
 
 import AvatarFace from "@/components/AvatarFace";
 import TypingIndicator from "@/components/TypingIndicator";
@@ -41,6 +48,7 @@ import {
   clearAppData,
 } from "@/lib/storage";
 import { LanguageProvider, useLang } from "@/lib/i18n";
+import { isSafari } from "@/lib/browser";
 import {
   conversationPrompt,
   challengePrompt,
@@ -77,6 +85,7 @@ function Home() {
   const [storageEnabled, setStorageEnabled] = useState(false);
   const [challengeCompleted, setChallengeCompleted] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [safariWarning, setSafariWarning] = useState(false);
 
   const isActive = messages.length > 0;
   const challenge = getTodayChallenge();
@@ -300,6 +309,7 @@ function Home() {
   }, [isActive]);
 
   useEffect(() => {
+    setSafariWarning(isSafari());
     const consent = getStorageConsent();
     setStorageEnabled(consent === "granted");
     if (consent === null) setIsWelcomeOpen(true);
@@ -395,6 +405,30 @@ function Home() {
         onProgressClick={() => setIsProgressOpen(true)}
         onSettingsClick={() => setIsSettingsOpen(true)}
       />
+
+      {safariWarning && (
+        <div
+          role="alert"
+          className="fixed top-[4.5rem] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 w-[calc(100%-2rem)] max-w-xl px-4 py-2.5 rounded-2xl fade-in"
+          style={{
+            background: "#2a1518",
+            border: "0.5px solid #c96e6e44",
+            boxShadow: "0 4px 24px rgba(0, 0, 0, 0.3)",
+          }}
+        >
+          <TriangleAlert
+            size={15}
+            className="shrink-0"
+            style={{ color: "var(--danger)" }}
+          />
+          <p
+            className="text-xs leading-relaxed"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {t.settings.safariWarning}
+          </p>
+        </div>
+      )}
 
       {toastMessage && (
         <div

@@ -101,6 +101,8 @@ const it = {
       "Dici si collega al modello linguistico in esecuzione sul tuo computer.",
     serverUrl: "Indirizzo del server",
     modelName: "Nome del modello",
+    safariWarning:
+      "Stai usando Safari: qui Dici non può collegarsi al modello sul tuo computer. Apri Dici con Chrome, Edge o Firefox.",
     checkConnection: "Verifica connessione",
     connected: "Connesso",
     unreachable: "Non raggiungibile",
@@ -124,6 +126,8 @@ const it = {
     storageTitle: "Vuoi salvare i tuoi progressi su questo dispositivo?",
     storageDesc:
       " Flashcard, sfide e statistiche possono essere salvate solo qui, nel tuo browser (localStorage/IndexedDB). Nessun dato viene inviato altrove, e puoi cambiare idea quando vuoi dalle Impostazioni.",
+    safariWarning:
+      "Stai usando Safari: qui Dici non può collegarsi al modello sul tuo computer. Apri Dici con Chrome, Edge o Firefox.",
     decline: "No, grazie",
     accept: "Sì, salva i progressi",
     switchTo: "English",
@@ -231,6 +235,8 @@ const en: Strings = {
     modelDesc: "Dici connects to the language model running on your computer.",
     serverUrl: "Server URL",
     modelName: "Model name",
+    safariWarning:
+      "You're using Safari: Dici can't connect to the model on your computer here. Open Dici in Chrome, Edge or Firefox.",
     checkConnection: "Check connection",
     connected: "Connected",
     unreachable: "Unreachable",
@@ -253,6 +259,8 @@ const en: Strings = {
     storageTitle: "Do you want to save your progress on this device?",
     storageDesc:
       " Flashcards, challenges and stats can be saved only here, in your browser (localStorage/IndexedDB). No data is sent anywhere else, and you can change your mind anytime from Settings.",
+    safariWarning:
+      "You're using Safari: Dici can't connect to the model on your computer here. Open Dici in Chrome, Edge or Firefox.",
     decline: "No, thanks",
     accept: "Yes, save my progress",
     switchTo: "Italiano",
