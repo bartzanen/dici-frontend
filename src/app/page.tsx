@@ -8,6 +8,7 @@ import TypingIndicator from "@/components/TypingIndicator";
 import ConversationPanel from "@/components/ConversationPanel";
 import DailyChallengeModal from "@/components/DailyChallengeModal";
 import FlashcardsModal from "@/components/FlashcardsModal";
+import ProgressModal from "@/components/ProgressModal";
 import Navbar from "@/components/Navbar";
 
 import {
@@ -22,6 +23,7 @@ import {
   markChallengeCompleted,
 } from "@/lib/challenges";
 import { getDueCount } from "@/lib/flashcards";
+import { incrementMessagesSent } from "@/lib/stats";
 
 type Message = {
   role: "user" | "ai";
@@ -45,6 +47,7 @@ export default function Home() {
   const [isChallengeOpen, setIsChallengeOpen] = useState(false);
   const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
   const [flashcardsDue, setFlashcardsDue] = useState(0);
+  const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [challengeCompleted, setChallengeCompleted] = useState(false);
   const [showChallengeToast, setShowChallengeToast] = useState(false);
 
@@ -78,6 +81,7 @@ export default function Home() {
       setTimeout(() => setShowChallengeToast(false), 4000);
     }
 
+    incrementMessagesSent();
     setMessages((prev) => [...prev, { role: "user", text: content }]);
     setInput("");
     userScrolling.current = false;
@@ -246,6 +250,7 @@ export default function Home() {
         challengeCompleted={challengeCompleted}
         onFlashcardsClick={() => setIsFlashcardsOpen(true)}
         flashcardsDue={flashcardsDue}
+        onProgressClick={() => setIsProgressOpen(true)}
       />
 
       {showChallengeToast && (
@@ -373,6 +378,11 @@ export default function Home() {
       <FlashcardsModal
         isOpen={isFlashcardsOpen}
         onClose={handleCloseFlashcards}
+      />
+
+      <ProgressModal
+        isOpen={isProgressOpen}
+        onClose={() => setIsProgressOpen(false)}
       />
 
       <ConversationPanel

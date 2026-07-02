@@ -121,19 +121,51 @@ export function todayKey(): string {
 }
 
 const STORAGE_KEY = "dici-challenge-completed";
+const HISTORY_KEY = "dici-challenge-history";
+
+function getHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    const history: string[] = raw ? JSON.parse(raw) : [];
+    // migrate the pre-history single-date key
+    const legacy = localStorage.getItem(STORAGE_KEY);
+    if (legacy && !history.includes(legacy)) history.push(legacy);
+    return history.sort();
+  } catch {
+    return [];
+  }
+}
 
 export function isChallengeCompletedToday(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === todayKey();
-  } catch {
-    return false;
-  }
+  return getHistory().includes(todayKey());
 }
 
 export function markChallengeCompleted(): void {
   try {
+    const history = getHistory();
+    if (!history.includes(todayKey())) history.push(todayKey());
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     localStorage.setItem(STORAGE_KEY, todayKey());
   } catch {
     // storage unavailable (private mode) — completion just won't persist
   }
+}
+
+export function getTotalChallengesCompleted(): number {
+  return getHistory().length;
+}
+
+/** Consecutive days of completed challenges, counting back from today (or yesterday if today is still open). */
+export function getChallengeStreak(): number {
+  const history = new Set(getHistory());
+  const cursor = new Date();
+  const key = () => cursor.toLocaleDateString("sv-SE");
+
+  if (!history.has(key())) cursor.setDate(cursor.getDate() - 1); // today still open
+  let streak = 0;
+  while (history.has(key())) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }

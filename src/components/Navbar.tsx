@@ -1,12 +1,13 @@
 "use client";
 
-import { Target, Check, Layers } from "lucide-react";
+import { Target, Check, Layers, TrendingUp } from "lucide-react";
 
 type Props = {
   onChallengeClick: () => void;
   challengeCompleted: boolean;
   onFlashcardsClick: () => void;
   flashcardsDue: number;
+  onProgressClick: () => void;
 };
 
 export default function Navbar({
@@ -14,6 +15,7 @@ export default function Navbar({
   challengeCompleted,
   onFlashcardsClick,
   flashcardsDue,
+  onProgressClick,
 }: Props) {
   return (
     <div className="fixed top-4 left-0 right-0 flex justify-center z-50 pointer-events-none">
@@ -70,15 +72,21 @@ export default function Navbar({
           )}
         </button>
 
-        {["Stub 3", "Stub 4"].map((item) => (
-          <button
-            key={item}
-            type="button"
-            className="nav-link text-xs px-4 py-2 rounded-full cursor-pointer"
-          >
-            {item}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={onProgressClick}
+          className="nav-link flex items-center gap-1.5 text-xs px-4 py-2 rounded-full cursor-pointer"
+        >
+          <TrendingUp size={12} />
+          Progressi
+        </button>
+
+        <button
+          type="button"
+          className="nav-link text-xs px-4 py-2 rounded-full cursor-pointer"
+        >
+          Stub 4
+        </button>
       </nav>
     </div>
   );
