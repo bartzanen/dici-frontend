@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Mic, ChevronDown, PanelLeft } from "lucide-react";
+import { Mic, ChevronDown, PanelLeft, ArrowUp } from "lucide-react";
 
 import AvatarFace from "@/components/AvatarFace";
 import TypingIndicator from "@/components/TypingIndicator";
@@ -17,7 +17,14 @@ import {
 type Message = {
   role: "user" | "ai";
   text: string;
+  error?: boolean;
 };
+
+const SUGGESTIONS = [
+  "Come si dice “hello”?",
+  "Correggi questa frase",
+  "Parliamo del weekend",
+];
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -30,6 +37,7 @@ export default function Home() {
   const isActive = messages.length > 0;
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const userScrolling = useRef(false);
 
   const scrollToBottom = () => {
@@ -38,40 +46,58 @@ export default function Home() {
     el.scrollTop = el.scrollHeight;
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  const handleSend = async (text?: string) => {
+    const content = (text ?? input).trim();
+    if (!content || isLoading) return;
 
-    let currentConversationId = conversationId;
-    if (!currentConversationId) {
-      const conversation = await createConversation(input.slice(0, 40));
-      setConversationId(conversation.id);
-      currentConversationId = conversation.id;
-    }
-
-    setMessages((prev) => [...prev, { role: "user", text: input }]);
+    setMessages((prev) => [...prev, { role: "user", text: content }]);
     setInput("");
     userScrolling.current = false;
     setIsLoading(true);
-
-    setMessages((prev) => [...prev, { role: "ai", text: "" }]);
+    inputRef.current?.focus();
 
     const history = messages.map((msg) => ({
       role: msg.role === "ai" ? "assistant" : "user",
       content: msg.text,
     }));
 
-    await sendMessage(input, currentConversationId, history, (token) => {
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          role: "ai",
-          text: updated[updated.length - 1].text + token,
-        };
-        return updated;
-      });
-    });
+    try {
+      let currentConversationId = conversationId;
+      if (!currentConversationId) {
+        const conversation = await createConversation(content.slice(0, 40));
+        setConversationId(conversation.id);
+        currentConversationId = conversation.id;
+      }
 
-    setIsLoading(false);
+      setMessages((prev) => [...prev, { role: "ai", text: "" }]);
+
+      await sendMessage(content, currentConversationId, history, (token) => {
+        setMessages((prev) => {
+          const updated = [...prev];
+          updated[updated.length - 1] = {
+            role: "ai",
+            text: updated[updated.length - 1].text + token,
+          };
+          return updated;
+        });
+      });
+    } catch {
+      setMessages((prev) => {
+        const updated = prev.filter(
+          (m, i) => !(i === prev.length - 1 && m.role === "ai" && !m.text),
+        );
+        return [
+          ...updated,
+          {
+            role: "ai",
+            text: "Ops, qualcosa è andato storto. Riprova tra un attimo.",
+            error: true,
+          },
+        ];
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSelectConversation = async (id: number) => {
@@ -84,12 +110,14 @@ export default function Home() {
       })),
     );
     setIsPanelOpen(false);
+    inputRef.current?.focus();
   };
 
   const handleNewConversation = () => {
     setMessages([]);
     setConversationId(null);
     setIsPanelOpen(false);
+    inputRef.current?.focus();
   };
 
   const handleScroll = () => {
@@ -109,98 +137,165 @@ export default function Home() {
     if (!userScrolling.current) scrollToBottom();
   }, [messages]);
 
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isPanelOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPanelOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPanelOpen]);
+
+  const lastMessage = messages[messages.length - 1];
+  const isStreaming =
+    isLoading && lastMessage?.role === "ai" && lastMessage.text.length > 0;
+  const isThinking = isLoading && !isStreaming;
+
+  const inputBar = (
+    <div className="input-shell flex items-center gap-2 w-full">
+      <input
+        ref={inputRef}
+        type="text"
+        placeholder="Di' qualcosa..."
+        aria-label="Messaggio"
+        className="flex-1 bg-transparent outline-none text-sm min-w-0"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && handleSend()}
+      />
+      <button
+        type="button"
+        aria-label="Input vocale"
+        className="icon-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+      >
+        <Mic size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label="Invia messaggio"
+        onClick={() => handleSend()}
+        disabled={!input.trim() || isLoading}
+        className="send-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+      >
+        <ArrowUp size={15} />
+      </button>
+    </div>
+  );
+
   return (
-    <main
-      className={`flex flex-col flex-1 items-center min-h-screen ${isActive ? "justify-start pt-20" : "justify-center pb-10"}`}
-    >
-      <AvatarFace />
+    <main className="flex flex-col items-center h-dvh overflow-hidden">
+      {!isActive ? (
+        <div className="flex flex-col flex-1 items-center justify-center w-full max-w-xl px-4 pb-10">
+          <div className="w-full h-72 shrink-0">
+            <AvatarFace />
+          </div>
 
-      <div className="relative flex flex-col items-center w-full max-w-xl gap-4">
-        <div
-          className="flex items-center w-full"
-          style={{
-            background: "var(--background-surface)",
-            border: "0.5px solid var(--border)",
-            borderRadius: "9999px",
-            padding: "12px 20px",
-          }}
-        >
-          <input
-            type="text"
-            placeholder="Di' qualcosa..."
-            className="flex-1 bg-transparent outline-none text-sm"
-            style={{ color: "var(--text-primary)" }}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSend()}
-          />
-          <button style={{ color: "var(--text-muted)" }}>
-            <Mic size={16} />
-          </button>
-        </div>
+          <div className="flex flex-col items-center gap-1 pb-8 text-center fade-in">
+            <h1 className="text-2xl font-medium tracking-tight">
+              Ciao, sono Dici
+            </h1>
+            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+              Il tuo tutor d&apos;italiano. Scrivi qualcosa per iniziare.
+            </p>
+          </div>
 
-        {isActive && (
-          <div className="relative w-full">
-            <div
-              ref={chatContainerRef}
-              onScroll={handleScroll}
-              className="flex flex-col w-full gap-3 overflow-y-auto max-h-130 scrollbar-hide"
-            >
-              {messages.map((msg, i) => (
-                <div
-                  key={i}
-                  className={`text-base px-4 py-2 rounded-2xl max-w-xs ${msg.role === "user" ? "self-end" : "self-start"}`}
-                  style={{
-                    background:
-                      msg.role === "user"
-                        ? "var(--accent-subtle)"
-                        : "var(--background-surface)",
-                    border: `0.5px solid ${msg.role === "user" ? "var(--accent-border)" : "var(--border)"}`,
-                    color: "var(--text-primary)",
-                  }}
+          <div className="flex flex-col items-center w-full gap-4">
+            {inputBar}
+            <div className="flex flex-wrap justify-center gap-2 fade-in">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => handleSend(s)}
+                  className="chip text-xs px-4 py-2 rounded-full cursor-pointer"
                 >
-                  {msg.text}
-                </div>
+                  {s}
+                </button>
               ))}
-              {isLoading && <TypingIndicator />}
             </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="w-full max-w-xl h-24 mt-14 shrink-0 fade-in">
+            <AvatarFace />
+          </div>
+
+          <div
+            ref={chatContainerRef}
+            onScroll={handleScroll}
+            className="chat-scroll flex-1 w-full overflow-y-auto scrollbar-hide"
+            aria-live="polite"
+          >
+            <div className="flex flex-col max-w-xl mx-auto gap-4 px-4 pt-4 pb-6">
+              {messages.map((msg, i) => {
+                if (msg.role === "ai" && !msg.text) return null;
+                return msg.role === "user" ? (
+                  <div
+                    key={i}
+                    className="bubble bubble-user text-sm leading-relaxed whitespace-pre-wrap wrap-break-word px-4 py-2.5 rounded-2xl rounded-br-md max-w-[80%] self-end"
+                  >
+                    {msg.text}
+                  </div>
+                ) : (
+                  <div
+                    key={i}
+                    className="bubble text-[15px] leading-relaxed whitespace-pre-wrap wrap-break-word self-start w-full px-1"
+                    style={
+                      msg.error ? { color: "var(--text-secondary)" } : undefined
+                    }
+                  >
+                    {msg.text}
+                  </div>
+                );
+              })}
+              {isThinking && <TypingIndicator />}
+            </div>
+          </div>
+
+          <div className="relative w-full max-w-xl px-4 pb-5 shrink-0">
+            <div className="input-fade" aria-hidden="true" />
 
             {showScrollBtn && (
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2">
+              <div className="absolute -top-11 left-1/2 -translate-x-1/2 z-10 fade-in">
                 <button
+                  type="button"
+                  aria-label="Vai in fondo"
                   onClick={() => {
                     userScrolling.current = false;
                     scrollToBottom();
                     setShowScrollBtn(false);
                   }}
-                  className="w-7 h-7 rounded-full flex items-center justify-center"
-                  style={{
-                    background: "var(--background-surface)",
-                    border: "0.5px solid var(--border-subtle)",
-                    color: "var(--text-muted)",
-                  }}
+                  className="icon-btn-surface w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-lg"
                 >
                   <ChevronDown size={14} />
                 </button>
               </div>
             )}
+
+            {inputBar}
           </div>
-        )}
-      </div>
+        </>
+      )}
+
       <button
+        type="button"
+        aria-label={
+          isPanelOpen ? "Chiudi cronologia" : "Apri cronologia conversazioni"
+        }
         onClick={() => setIsPanelOpen((prev) => !prev)}
-        className="fixed left-4 top-3 w-9 h-9 rounded-full flex items-center justify-center z-50"
-        style={{
-          background: "var(--background-surface)",
-          border: "0.5px solid var(--border-subtle)",
-          color: "var(--text-muted)",
-        }}
+        className="icon-btn-surface fixed left-4 top-4 w-9 h-9 rounded-full flex items-center justify-center z-50 cursor-pointer"
       >
         <PanelLeft size={16} />
       </button>
 
       <ConversationPanel
         isOpen={isPanelOpen}
+        onClose={() => setIsPanelOpen(false)}
         onSelect={handleSelectConversation}
         onNew={handleNewConversation}
         onDelete={handleDeleteConversation}

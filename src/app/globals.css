@@ -4,17 +4,21 @@
   --background: #0d0d0f;
   --background-surface: #111114;
   --background-elevated: #16161e;
+  --background-hover: #1a1a20;
 
   --text-primary: #f0ede8;
-  --text-secondary: #888;
-  --text-muted: #444;
+  --text-secondary: #8a8782;
+  --text-muted: #55524d;
 
   --accent: #c9a96e;
+  --accent-strong: #d9bc85;
   --accent-subtle: #c9a96e18;
   --accent-border: #c9a96e33;
 
   --border: #1e1e22;
   --border-subtle: #2a2a2e;
+
+  --danger: #c96e6e;
 
   --font-sans: var(--font-dm-sans), sans-serif;
 }
@@ -23,6 +27,23 @@ body {
   background: var(--background);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent-border);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+/* The input pill shows focus via .input-shell:focus-within instead */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
 
 .scrollbar-hide {
@@ -34,14 +55,218 @@ body {
   display: none;
 }
 
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.4;
+/* --- Input bar --- */
+.input-shell {
+  background: var(--background-surface);
+  border: 0.5px solid var(--border);
+  border-radius: 9999px;
+  padding: 12px 12px 12px 20px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.input-shell:focus-within {
+  border-color: var(--accent-border);
+}
+
+.input-shell input {
+  color: var(--text-primary);
+}
+
+.input-shell input::placeholder {
+  color: var(--text-muted);
+}
+
+.send-btn {
+  background: var(--accent);
+  color: #0d0d0f;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.send-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.send-btn:disabled {
+  background: var(--background-elevated);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* --- Icon buttons (mic, panel toggle, scroll) --- */
+.icon-btn {
+  color: var(--text-muted);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.icon-btn:hover {
+  color: var(--text-secondary);
+  background: var(--background-hover);
+}
+
+.icon-btn-surface {
+  background: var(--background-surface);
+  border: 0.5px solid var(--border-subtle);
+  color: var(--text-muted);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.icon-btn-surface:hover {
+  color: var(--text-primary);
+  background: var(--background-elevated);
+  border-color: var(--border-subtle);
+}
+
+/* --- Chat bubbles --- */
+.bubble {
+  color: var(--text-primary);
+  animation: bubble-in 0.25s ease both;
+}
+
+.bubble-user {
+  background: var(--accent-subtle);
+  border: 0.5px solid var(--accent-border);
+}
+
+.bubble-ai {
+  background: var(--background-surface);
+  border: 0.5px solid var(--border);
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-  50% {
-    transform: translateY(-4px);
+  to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Suggestion chips --- */
+.chip {
+  background: var(--background-surface);
+  border: 0.5px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+/* --- Navbar --- */
+.nav-link {
+  color: var(--text-secondary);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background: var(--background-hover);
+}
+
+/* --- Conversation panel --- */
+.panel-item {
+  color: var(--text-secondary);
+  border: 0.5px solid transparent;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.panel-item:hover {
+  color: var(--text-primary);
+  background: var(--background-hover);
+}
+
+.panel-item-active {
+  color: var(--text-primary);
+  background: var(--background-elevated);
+  border-color: var(--border-subtle);
+}
+
+.panel-delete {
+  color: var(--text-muted);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.panel-delete:hover {
+  color: var(--danger);
+  background: var(--background-hover);
+}
+
+.panel-new {
+  color: var(--accent);
+  border: 0.5px solid var(--accent-border);
+  background: var(--accent-subtle);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.panel-new:hover {
+  background: #c9a96e28;
+  border-color: #c9a96e55;
+}
+
+/* --- Active chat layout --- */
+.input-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -40px;
+  height: 40px;
+  background: linear-gradient(to bottom, transparent, var(--background));
+  pointer-events: none;
+}
+
+.chat-scroll {
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to bottom, transparent, black 24px);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade-in {
+  animation: fade-in 0.3s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

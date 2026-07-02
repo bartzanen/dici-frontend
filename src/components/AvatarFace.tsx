@@ -33,13 +33,7 @@ export default function AvatarFace() {
   }, []);
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-      }}
-      className="w-max h-max"
-    >
+    <div className="w-full h-full">
       <Canvas camera={{ position: [0, 2, 20], fov: 50 }}>
         <ambientLight intensity={1.5} />
         <directionalLight position={[2, 2, 2]} intensity={1} />

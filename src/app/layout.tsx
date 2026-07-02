@@ -10,8 +10,13 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Dici",
-  description: "Italian tutor",
+  title: "Dici — Il tuo tutor d'italiano",
+  description:
+    "Impara l'italiano chiacchierando con Dici, il tuo tutor personale.",
+};
+
+export const viewport = {
+  themeColor: "#0d0d0f",
 };
 
 export default function RootLayout({

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getConversations } from "@/lib/api";
-import { Trash2 } from "lucide-react";
+import { Trash2, Plus, MessageSquare } from "lucide-react";
 
 type Conversation = {
   id: number;
@@ -12,14 +12,26 @@ type Conversation = {
 
 type Props = {
   isOpen: boolean;
+  onClose: () => void;
   onSelect: (id: number) => void;
   onNew: () => void;
   onDelete: (id: number) => void;
   currentId: number | null;
 };
 
+function formatDate(iso: string) {
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return "";
+  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return "Oggi";
+  if (days === 1) return "Ieri";
+  if (days < 7) return `${days} giorni fa`;
+  return date.toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+}
+
 export default function ConversationPanel({
   isOpen,
+  onClose,
   onSelect,
   onNew,
   onDelete,
@@ -28,7 +40,9 @@ export default function ConversationPanel({
   const [conversations, setConversations] = useState<Conversation[]>([]);
 
   const fetchConversations = () => {
-    getConversations().then(setConversations);
+    getConversations()
+      .then(setConversations)
+      .catch(() => setConversations([]));
   };
 
   useEffect(() => {
@@ -36,65 +50,93 @@ export default function ConversationPanel({
   }, [isOpen]);
 
   return (
-    <div
-      className="fixed top-0 left-0 h-full z-40 flex flex-col pt-20 pb-6 px-4 gap-2 overflow-y-auto scrollbar-hide"
-      style={{
-        width: "260px",
-        background: "var(--background-surface)",
-        borderRight: "0.5px solid var(--border)",
-        transform: isOpen ? "translateX(0)" : "translateX(-100%)",
-        transition: "transform 0.3s ease",
-      }}
-    >
-      <p className="text-xs px-2 pb-2" style={{ color: "var(--text-muted)" }}>
-        Recent conversations
-      </p>
-
-      <button
-        onClick={onNew}
-        className="flex items-center gap-2 text-sm px-3 py-2 rounded-lg w-full"
+    <>
+      <div
+        onClick={onClose}
+        aria-hidden="true"
+        className="fixed inset-0 z-30 bg-black/40"
         style={{
-          color: "var(--accent)",
-          border: "0.5px solid var(--accent-border)",
-          background: "var(--accent-subtle)",
+          opacity: isOpen ? 1 : 0,
+          pointerEvents: isOpen ? "auto" : "none",
+          transition: "opacity 0.3s ease",
+        }}
+      />
+
+      <aside
+        aria-label="Cronologia conversazioni"
+        className="fixed top-0 left-0 h-full z-40 flex flex-col pt-16 pb-6 px-3 gap-1.5 overflow-y-auto scrollbar-hide"
+        style={{
+          width: "280px",
+          background: "var(--background-surface)",
+          borderRight: "0.5px solid var(--border)",
+          boxShadow: isOpen ? "8px 0 32px rgba(0, 0, 0, 0.4)" : "none",
+          transform: isOpen ? "translateX(0)" : "translateX(-100%)",
+          transition: "transform 0.3s ease, box-shadow 0.3s ease",
         }}
       >
-        + New conversation
-      </button>
-      {conversations.map((c) => (
-        <div key={c.id} className="flex items-center gap-2 group">
-          <button
-            onClick={() => onSelect(c.id)}
-            className="flex-1 text-left text-sm px-3 py-2 rounded-lg truncate"
-            style={{
-              color:
-                currentId === c.id
-                  ? "var(--text-primary)"
-                  : "var(--text-secondary)",
-              background:
-                currentId === c.id
-                  ? "var(--background-elevated)"
-                  : "transparent",
-              border:
-                currentId === c.id
-                  ? "0.5px solid var(--border-subtle)"
-                  : "0.5px solid transparent",
-            }}
-          >
-            {c.title}
-          </button>
-          <button
-            onClick={async () => {
-              await onDelete(c.id);
-              fetchConversations();
-            }}
-            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded"
+        <button
+          type="button"
+          onClick={onNew}
+          className="panel-new flex items-center gap-2 text-sm px-3 py-2.5 rounded-xl w-full cursor-pointer mb-2"
+        >
+          <Plus size={15} />
+          Nuova conversazione
+        </button>
+
+        <p
+          className="text-[11px] uppercase tracking-wider px-2 pb-1"
+          style={{ color: "var(--text-muted)" }}
+        >
+          Recenti
+        </p>
+
+        {conversations.length === 0 && (
+          <div
+            className="flex flex-col items-center gap-2 px-4 py-10 text-center"
             style={{ color: "var(--text-muted)" }}
           >
-            <Trash2 size={13} />
-          </button>
-        </div>
-      ))}
-    </div>
+            <MessageSquare size={20} strokeWidth={1.5} />
+            <p className="text-xs leading-relaxed">
+              Nessuna conversazione.
+              <br />
+              Inizia a chattare!
+            </p>
+          </div>
+        )}
+
+        {conversations.map((c) => (
+          <div key={c.id} className="relative group">
+            <button
+              type="button"
+              onClick={() => onSelect(c.id)}
+              className={`panel-item flex flex-col items-start w-full text-left px-3 py-2 pr-9 rounded-xl cursor-pointer ${
+                currentId === c.id ? "panel-item-active" : ""
+              }`}
+            >
+              <span className="text-sm truncate w-full">
+                {c.title || "Senza titolo"}
+              </span>
+              <span
+                className="text-[11px]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {formatDate(c.created_at)}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label={`Elimina "${c.title}"`}
+              onClick={async () => {
+                await onDelete(c.id);
+                fetchConversations();
+              }}
+              className="panel-delete absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        ))}
+      </aside>
+    </>
   );
 }
