@@ -30,6 +30,7 @@ export async function pingServer(): Promise<{
 export async function sendMessage(
   message: string,
   history: { role: string; content: string }[],
+  system: string,
   onToken: (token: string) => void,
 ): Promise<void> {
   const response = await fetch(`${API_URL}/v1/chat/completions`, {
@@ -37,7 +38,11 @@ export async function sendMessage(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      messages: [...history, { role: "user", content: message }],
+      messages: [
+        { role: "system", content: system },
+        ...history,
+        { role: "user", content: message },
+      ],
       stream: true,
     }),
   });

@@ -36,6 +36,7 @@ import {
   clearAppData,
 } from "@/lib/storage";
 import { LanguageProvider, useLang } from "@/lib/i18n";
+import { conversationPrompt, challengePrompt } from "@/lib/prompts";
 
 type Message = {
   role: "user" | "ai";
@@ -50,7 +51,7 @@ const SUGGESTIONS = [
 ];
 
 function Home() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -76,6 +77,8 @@ function Home() {
   // "idle" → challenge not running; "kickoff" → intro message being sent;
   // "awaiting" → next user message completes the challenge
   const challengePhase = useRef<"idle" | "kickoff" | "awaiting">("idle");
+  // whether the current conversation is a challenge run (drives the system prompt)
+  const isChallengeConversation = useRef(false);
 
   const scrollToBottom = () => {
     const el = chatContainerRef.current;
@@ -114,8 +117,12 @@ function Home() {
     try {
       setMessages((prev) => [...prev, { role: "ai", text: "" }]);
 
+      const system = isChallengeConversation.current
+        ? challengePrompt(challenge, lang)
+        : conversationPrompt(lang);
+
       let aiText = "";
-      await sendMessage(content, history, (token) => {
+      await sendMessage(content, history, system, (token) => {
         aiText += token;
         setMessages((prev) => {
           const updated = [...prev];
@@ -165,14 +172,13 @@ function Home() {
     setMessages([]);
     setConversationId(null);
     challengePhase.current = "kickoff";
-    handleSend(
-      `Facciamo la sfida di oggi: "${challenge.title}". ${challenge.description} Fammi da guida, poi correggi la mia risposta.`,
-      true,
-    );
+    isChallengeConversation.current = true;
+    handleSend(`Iniziamo la sfida di oggi: "${challenge.title}"!`, true);
   };
 
   const handleSelectConversation = async (id: number) => {
     challengePhase.current = "idle";
+    isChallengeConversation.current = false;
     const conversation = await getConversation(id);
     if (!conversation) return;
     setConversationId(id);
@@ -188,6 +194,7 @@ function Home() {
 
   const handleNewConversation = () => {
     challengePhase.current = "idle";
+    isChallengeConversation.current = false;
     setMessages([]);
     setConversationId(null);
     setIsPanelOpen(false);
