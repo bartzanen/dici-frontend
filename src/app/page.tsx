@@ -288,10 +288,13 @@ function Home() {
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && handleSend()}
       />
+      {/* Voice conversation (STT/TTS) planned — disabled until implemented */}
       <button
         type="button"
+        disabled
         aria-label={t.home.micLabel}
-        className="icon-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+        title={t.home.micLabel}
+        className="icon-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0"
       >
         <Mic size={15} />
       </button>

@@ -109,9 +109,14 @@ textarea:focus-visible {
     background 0.15s ease;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   color: var(--text-secondary);
   background: var(--background-hover);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .icon-btn-surface {
@@ -182,9 +187,14 @@ textarea:focus-visible {
     background 0.15s ease;
 }
 
-.nav-link:hover {
+.nav-link:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--background-hover);
+}
+
+.nav-link:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* --- Conversation panel --- */

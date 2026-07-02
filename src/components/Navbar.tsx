@@ -1,6 +1,6 @@
 "use client";
 
-import { Target, Check, Layers, TrendingUp, Settings } from "lucide-react";
+import { Target, Check, Layers, TrendingUp, Settings, AudioLines } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 
 type Props = {
@@ -83,6 +83,26 @@ export default function Navbar({
         >
           <TrendingUp size={12} />
           {t.nav.progress}
+        </button>
+
+        {/* Voice conversations (STT/TTS) — future feature, not clickable yet */}
+        <button
+          type="button"
+          disabled
+          title={`${t.nav.voice} — ${t.nav.voiceSoon.toLowerCase()}`}
+          className="nav-link flex items-center gap-1.5 text-xs px-4 py-2 rounded-full"
+        >
+          <AudioLines size={12} />
+          {t.nav.voice}
+          <span
+            className="text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+            style={{
+              color: "var(--text-muted)",
+              border: "0.5px solid var(--border-subtle)",
+            }}
+          >
+            {t.nav.voiceSoon}
+          </span>
         </button>
 
         <button
