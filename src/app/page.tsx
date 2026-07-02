@@ -13,12 +13,15 @@ import SettingsModal from "@/components/SettingsModal";
 import WelcomeModal from "@/components/WelcomeModal";
 import Navbar from "@/components/Navbar";
 
+import { sendMessage } from "@/lib/api";
 import {
-  sendMessage,
   createConversation,
   getConversation,
   deleteConversation,
-} from "@/lib/api";
+  saveMessages,
+  wipeConversations,
+  type StoredMessage,
+} from "@/lib/db";
 import {
   getTodayChallenge,
   isChallengeCompletedToday,
@@ -96,24 +99,19 @@ function Home() {
     setIsLoading(true);
     inputRef.current?.focus();
 
-    const history = fresh
+    const history: StoredMessage[] = fresh
       ? []
       : messages.map((msg) => ({
-          role: msg.role === "ai" ? "assistant" : "user",
+          role: msg.role === "ai" ? ("assistant" as const) : ("user" as const),
           content: msg.text,
         }));
 
     try {
-      let currentConversationId = fresh ? null : conversationId;
-      if (!currentConversationId) {
-        const conversation = await createConversation(content.slice(0, 40));
-        setConversationId(conversation.id);
-        currentConversationId = conversation.id;
-      }
-
       setMessages((prev) => [...prev, { role: "ai", text: "" }]);
 
-      await sendMessage(content, currentConversationId, history, (token) => {
+      let aiText = "";
+      await sendMessage(content, history, (token) => {
+        aiText += token;
         setMessages((prev) => {
           const updated = [...prev];
           updated[updated.length - 1] = {
@@ -123,6 +121,21 @@ function Home() {
           return updated;
         });
       });
+
+      // persist only after a successful exchange, so failures never leave
+      // empty conversations behind
+      let currentConversationId = fresh ? null : conversationId;
+      if (!currentConversationId) {
+        const conversation = await createConversation(content.slice(0, 40));
+        setConversationId(conversation.id);
+        currentConversationId = conversation.id;
+      }
+
+      await saveMessages(currentConversationId, [
+        ...history,
+        { role: "user", content },
+        { role: "assistant", content: aiText },
+      ]);
     } catch {
       setMessages((prev) => {
         const updated = prev.filter(
@@ -156,6 +169,7 @@ function Home() {
   const handleSelectConversation = async (id: number) => {
     challengePhase.current = "idle";
     const conversation = await getConversation(id);
+    if (!conversation) return;
     setConversationId(id);
     setMessages(
       conversation.messages.map((m) => ({
@@ -206,6 +220,10 @@ function Home() {
 
   const handleStorageChoice = (granted: boolean) => {
     setStorageConsent(granted);
+    if (!granted) {
+      wipeConversations();
+      handleNewConversation();
+    }
     setStorageEnabled(granted);
     setIsWelcomeOpen(false);
     // storage availability changes what's persisted — refresh derived state

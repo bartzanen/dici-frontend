@@ -1,4 +1,13 @@
+/**
+ * Talks to the language model the user runs locally via `mlx_lm.server`
+ * (OpenAI-compatible API). Conversation storage lives in the browser
+ * (see `db.ts`) — this module only handles inference.
+ *
+ *   mlx_lm.server --model Qwen3.5-4B-Dici --port 8000
+ */
+
 export const API_URL = "http://localhost:8000";
+const MODEL = "Qwen3.5-4B-Dici";
 
 /** Check whether the locally deployed model server is reachable. */
 export async function pingServer(): Promise<{
@@ -9,68 +18,58 @@ export async function pingServer(): Promise<{
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4000);
-    const response = await fetch(`${API_URL}/conversations`, {
-      signal: controller.signal,
-    });
+    await fetch(`${API_URL}/v1/models`, { signal: controller.signal });
     clearTimeout(timeout);
-    return {
-      ok: response.ok,
-      latencyMs: Math.round(performance.now() - start),
-    };
+    // any HTTP response means the server is up
+    return { ok: true, latencyMs: Math.round(performance.now() - start) };
   } catch {
     return { ok: false, latencyMs: null };
   }
 }
 
-export async function createConversation(
-  title: string = "New Conversation",
-): Promise<{ id: number; title: string }> {
-  const response = await fetch(`${API_URL}/conversations`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title }),
-  });
-  return response.json();
-}
-
-export async function getConversations(): Promise<
-  { id: number; title: string; created_at: string }[]
-> {
-  const response = await fetch(`${API_URL}/conversations`);
-  return response.json();
-}
-
-export async function getConversation(id: number): Promise<{
-  id: number;
-  title: string;
-  messages: { role: string; content: string }[];
-}> {
-  const response = await fetch(`${API_URL}/conversations/${id}`);
-  return response.json();
-}
-
-export async function deleteConversation(id: number): Promise<void> {
-  await fetch(`${API_URL}/conversations/${id}`, { method: "DELETE" });
-}
-
 export async function sendMessage(
   message: string,
-  conversationId: number,
   history: { role: string; content: string }[],
   onToken: (token: string) => void,
 ): Promise<void> {
-  const response = await fetch(`${API_URL}/chat`, {
+  const response = await fetch(`${API_URL}/v1/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, conversation_id: conversationId, history }),
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [...history, { role: "user", content: message }],
+      stream: true,
+    }),
   });
 
-  const reader = response.body!.getReader();
-  const decoder = new TextDecoder();
+  if (!response.ok || !response.body) {
+    throw new Error(`Chat request failed: ${response.status}`);
+  }
 
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  // OpenAI-style SSE: lines of `data: {json}`, terminated by `data: [DONE]`
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    onToken(decoder.decode(value));
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      const payload = trimmed.slice(5).trim();
+      if (payload === "[DONE]") return;
+      try {
+        const token = JSON.parse(payload).choices?.[0]?.delta?.content;
+        if (token) onToken(token);
+      } catch {
+        // incomplete JSON split across chunks — ignored, completed on next read
+      }
+    }
   }
 }

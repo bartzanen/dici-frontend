@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getConversations } from "@/lib/api";
+import { getConversations } from "@/lib/db";
 import { Trash2, Plus, MessageSquare } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 
