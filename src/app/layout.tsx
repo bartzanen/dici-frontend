@@ -8,10 +8,39 @@ const dmSans = DM_Sans({
   weight: ["300", "400", "500", "600"],
 });
 
+const SITE_NAME = "Dici";
+const TITLE = "Dici — Il tuo tutor d'italiano";
+const DESCRIPTION =
+  "Impara l'italiano chiacchierando con Dici: conversazione con correzioni in tempo reale, sfide quotidiane e flashcard create dai tuoi errori. Tutto in locale, tutto privato.";
+
 export const metadata: Metadata = {
-  title: "Dici — Il tuo tutor d'italiano",
-  description:
-    "Impara l'italiano chiacchierando con Dici, il tuo tutor personale.",
+  metadataBase: new URL("https://dici-frontend.vercel.app/"),
+  title: {
+    default: TITLE,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "italiano",
+    "Italian tutor",
+    "language learning",
+    "flashcards",
+    "AI tutor",
+    "local LLM",
+  ],
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "it_IT",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport = {
