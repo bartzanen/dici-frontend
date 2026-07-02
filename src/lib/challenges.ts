@@ -1,3 +1,5 @@
+import { storageGet, storageSet } from "./storage";
+
 export type Challenge = {
   id: string;
   title: string;
@@ -125,10 +127,10 @@ const HISTORY_KEY = "dici-challenge-history";
 
 function getHistory(): string[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = storageGet(HISTORY_KEY);
     const history: string[] = raw ? JSON.parse(raw) : [];
     // migrate the pre-history single-date key
-    const legacy = localStorage.getItem(STORAGE_KEY);
+    const legacy = storageGet(STORAGE_KEY);
     if (legacy && !history.includes(legacy)) history.push(legacy);
     return history.sort();
   } catch {
@@ -141,14 +143,10 @@ export function isChallengeCompletedToday(): boolean {
 }
 
 export function markChallengeCompleted(): void {
-  try {
-    const history = getHistory();
-    if (!history.includes(todayKey())) history.push(todayKey());
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    localStorage.setItem(STORAGE_KEY, todayKey());
-  } catch {
-    // storage unavailable (private mode) — completion just won't persist
-  }
+  const history = getHistory();
+  if (!history.includes(todayKey())) history.push(todayKey());
+  storageSet(HISTORY_KEY, JSON.stringify(history));
+  storageSet(STORAGE_KEY, todayKey());
 }
 
 export function getTotalChallengesCompleted(): number {

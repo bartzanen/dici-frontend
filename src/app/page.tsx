@@ -9,6 +9,8 @@ import ConversationPanel from "@/components/ConversationPanel";
 import DailyChallengeModal from "@/components/DailyChallengeModal";
 import FlashcardsModal from "@/components/FlashcardsModal";
 import ProgressModal from "@/components/ProgressModal";
+import SettingsModal from "@/components/SettingsModal";
+import WelcomeModal from "@/components/WelcomeModal";
 import Navbar from "@/components/Navbar";
 
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/lib/challenges";
 import { getDueCount } from "@/lib/flashcards";
 import { incrementMessagesSent } from "@/lib/stats";
+import { getStorageConsent, setStorageConsent } from "@/lib/storage";
 
 type Message = {
   role: "user" | "ai";
@@ -48,6 +51,9 @@ export default function Home() {
   const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
   const [flashcardsDue, setFlashcardsDue] = useState(0);
   const [isProgressOpen, setIsProgressOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
+  const [storageEnabled, setStorageEnabled] = useState(false);
   const [challengeCompleted, setChallengeCompleted] = useState(false);
   const [showChallengeToast, setShowChallengeToast] = useState(false);
 
@@ -189,9 +195,21 @@ export default function Home() {
   }, [isActive]);
 
   useEffect(() => {
+    const consent = getStorageConsent();
+    setStorageEnabled(consent === "granted");
+    if (consent === null) setIsWelcomeOpen(true);
     setChallengeCompleted(isChallengeCompletedToday());
     setFlashcardsDue(getDueCount());
   }, []);
+
+  const handleStorageChoice = (granted: boolean) => {
+    setStorageConsent(granted);
+    setStorageEnabled(granted);
+    setIsWelcomeOpen(false);
+    // storage availability changes what's persisted — refresh derived state
+    setChallengeCompleted(isChallengeCompletedToday());
+    setFlashcardsDue(getDueCount());
+  };
 
   const handleCloseFlashcards = () => {
     setIsFlashcardsOpen(false);
@@ -251,6 +269,7 @@ export default function Home() {
         onFlashcardsClick={() => setIsFlashcardsOpen(true)}
         flashcardsDue={flashcardsDue}
         onProgressClick={() => setIsProgressOpen(true)}
+        onSettingsClick={() => setIsSettingsOpen(true)}
       />
 
       {showChallengeToast && (
@@ -384,6 +403,15 @@ export default function Home() {
         isOpen={isProgressOpen}
         onClose={() => setIsProgressOpen(false)}
       />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        storageEnabled={storageEnabled}
+        onStorageChange={handleStorageChoice}
+      />
+
+      <WelcomeModal isOpen={isWelcomeOpen} onChoose={handleStorageChoice} />
 
       <ConversationPanel
         isOpen={isPanelOpen}

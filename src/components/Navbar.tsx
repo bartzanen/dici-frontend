@@ -1,6 +1,6 @@
 "use client";
 
-import { Target, Check, Layers, TrendingUp } from "lucide-react";
+import { Target, Check, Layers, TrendingUp, Settings } from "lucide-react";
 
 type Props = {
   onChallengeClick: () => void;
@@ -8,6 +8,7 @@ type Props = {
   onFlashcardsClick: () => void;
   flashcardsDue: number;
   onProgressClick: () => void;
+  onSettingsClick: () => void;
 };
 
 export default function Navbar({
@@ -16,6 +17,7 @@ export default function Navbar({
   onFlashcardsClick,
   flashcardsDue,
   onProgressClick,
+  onSettingsClick,
 }: Props) {
   return (
     <div className="fixed top-4 left-0 right-0 flex justify-center z-50 pointer-events-none">
@@ -83,9 +85,11 @@ export default function Navbar({
 
         <button
           type="button"
-          className="nav-link text-xs px-4 py-2 rounded-full cursor-pointer"
+          onClick={onSettingsClick}
+          aria-label="Impostazioni"
+          className="nav-link flex items-center text-xs px-3 py-2 rounded-full cursor-pointer"
         >
-          Stub 4
+          <Settings size={13} />
         </button>
       </nav>
     </div>

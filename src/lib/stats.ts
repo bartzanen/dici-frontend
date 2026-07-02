@@ -5,24 +5,17 @@
  */
 
 import { getAllCards } from "./flashcards";
+import { storageGet, storageSet } from "./storage";
 
 const MESSAGES_KEY = "dici-stats-messages";
 
 export function incrementMessagesSent(): void {
-  try {
-    const n = parseInt(localStorage.getItem(MESSAGES_KEY) ?? "0", 10) || 0;
-    localStorage.setItem(MESSAGES_KEY, String(n + 1));
-  } catch {
-    // storage unavailable — counting just pauses
-  }
+  const n = parseInt(storageGet(MESSAGES_KEY) ?? "0", 10) || 0;
+  storageSet(MESSAGES_KEY, String(n + 1));
 }
 
 export function getMessagesSent(): number {
-  try {
-    return parseInt(localStorage.getItem(MESSAGES_KEY) ?? "0", 10) || 0;
-  } catch {
-    return 0;
-  }
+  return parseInt(storageGet(MESSAGES_KEY) ?? "0", 10) || 0;
 }
 
 export type VocabStats = {

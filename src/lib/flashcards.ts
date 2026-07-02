@@ -8,6 +8,8 @@
  *   API calls only touches this file.
  */
 
+import { storageGet, storageSet } from "./storage";
+
 export type CardSource = "seed" | "conversation";
 
 export type Flashcard = {
@@ -72,24 +74,28 @@ function seedCards(): Flashcard[] {
   }));
 }
 
+/**
+ * In-memory fallback so a review session still works within the page
+ * lifetime when the user has declined persistent storage.
+ */
+let memoryCards: Flashcard[] | null = null;
+
 function loadCards(): Flashcard[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = storageGet(STORAGE_KEY);
     if (raw) return JSON.parse(raw) as Flashcard[];
   } catch {
-    // corrupt or unavailable storage — fall through to seeding
+    // corrupt storage — fall through to seeding
   }
+  if (memoryCards) return memoryCards;
   const cards = seedCards();
   saveCards(cards);
   return cards;
 }
 
 function saveCards(cards: Flashcard[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
-  } catch {
-    // storage unavailable — session continues in memory only
-  }
+  memoryCards = cards;
+  storageSet(STORAGE_KEY, JSON.stringify(cards));
 }
 
 export function getAllCards(): Flashcard[] {

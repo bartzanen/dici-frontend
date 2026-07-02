@@ -1,4 +1,26 @@
-const API_URL = "http://localhost:8000";
+export const API_URL = "http://localhost:8000";
+
+/** Check whether the locally deployed model server is reachable. */
+export async function pingServer(): Promise<{
+  ok: boolean;
+  latencyMs: number | null;
+}> {
+  const start = performance.now();
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    const response = await fetch(`${API_URL}/conversations`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    return {
+      ok: response.ok,
+      latencyMs: Math.round(performance.now() - start),
+    };
+  } catch {
+    return { ok: false, latencyMs: null };
+  }
+}
 
 export async function createConversation(
   title: string = "New Conversation",
