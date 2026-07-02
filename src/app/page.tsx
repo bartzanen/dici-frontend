@@ -6,6 +6,9 @@ import { Mic, ChevronDown, PanelLeft, ArrowUp } from "lucide-react";
 import AvatarFace from "@/components/AvatarFace";
 import TypingIndicator from "@/components/TypingIndicator";
 import ConversationPanel from "@/components/ConversationPanel";
+import DailyChallengeModal from "@/components/DailyChallengeModal";
+import FlashcardsModal from "@/components/FlashcardsModal";
+import Navbar from "@/components/Navbar";
 
 import {
   sendMessage,
@@ -13,6 +16,12 @@ import {
   getConversation,
   deleteConversation,
 } from "@/lib/api";
+import {
+  getTodayChallenge,
+  isChallengeCompletedToday,
+  markChallengeCompleted,
+} from "@/lib/challenges";
+import { getDueCount } from "@/lib/flashcards";
 
 type Message = {
   role: "user" | "ai";
@@ -33,12 +42,21 @@ export default function Home() {
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isChallengeOpen, setIsChallengeOpen] = useState(false);
+  const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
+  const [flashcardsDue, setFlashcardsDue] = useState(0);
+  const [challengeCompleted, setChallengeCompleted] = useState(false);
+  const [showChallengeToast, setShowChallengeToast] = useState(false);
 
   const isActive = messages.length > 0;
+  const challenge = getTodayChallenge();
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const userScrolling = useRef(false);
+  // "idle" → challenge not running; "kickoff" → intro message being sent;
+  // "awaiting" → next user message completes the challenge
+  const challengePhase = useRef<"idle" | "kickoff" | "awaiting">("idle");
 
   const scrollToBottom = () => {
     const el = chatContainerRef.current;
@@ -46,9 +64,19 @@ export default function Home() {
     el.scrollTop = el.scrollHeight;
   };
 
-  const handleSend = async (text?: string) => {
+  const handleSend = async (text?: string, fresh = false) => {
     const content = (text ?? input).trim();
     if (!content || isLoading) return;
+
+    if (challengePhase.current === "kickoff") {
+      challengePhase.current = "awaiting";
+    } else if (challengePhase.current === "awaiting") {
+      challengePhase.current = "idle";
+      setChallengeCompleted(true);
+      markChallengeCompleted();
+      setShowChallengeToast(true);
+      setTimeout(() => setShowChallengeToast(false), 4000);
+    }
 
     setMessages((prev) => [...prev, { role: "user", text: content }]);
     setInput("");
@@ -56,13 +84,15 @@ export default function Home() {
     setIsLoading(true);
     inputRef.current?.focus();
 
-    const history = messages.map((msg) => ({
-      role: msg.role === "ai" ? "assistant" : "user",
-      content: msg.text,
-    }));
+    const history = fresh
+      ? []
+      : messages.map((msg) => ({
+          role: msg.role === "ai" ? "assistant" : "user",
+          content: msg.text,
+        }));
 
     try {
-      let currentConversationId = conversationId;
+      let currentConversationId = fresh ? null : conversationId;
       if (!currentConversationId) {
         const conversation = await createConversation(content.slice(0, 40));
         setConversationId(conversation.id);
@@ -100,7 +130,19 @@ export default function Home() {
     }
   };
 
+  const handleAcceptChallenge = () => {
+    setIsChallengeOpen(false);
+    setMessages([]);
+    setConversationId(null);
+    challengePhase.current = "kickoff";
+    handleSend(
+      `Facciamo la sfida di oggi: "${challenge.title}". ${challenge.description} Fammi da guida, poi correggi la mia risposta.`,
+      true,
+    );
+  };
+
   const handleSelectConversation = async (id: number) => {
+    challengePhase.current = "idle";
     const conversation = await getConversation(id);
     setConversationId(id);
     setMessages(
@@ -114,6 +156,7 @@ export default function Home() {
   };
 
   const handleNewConversation = () => {
+    challengePhase.current = "idle";
     setMessages([]);
     setConversationId(null);
     setIsPanelOpen(false);
@@ -140,6 +183,16 @@ export default function Home() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [isActive]);
+
+  useEffect(() => {
+    setChallengeCompleted(isChallengeCompletedToday());
+    setFlashcardsDue(getDueCount());
+  }, []);
+
+  const handleCloseFlashcards = () => {
+    setIsFlashcardsOpen(false);
+    setFlashcardsDue(getDueCount());
+  };
 
   useEffect(() => {
     if (!isPanelOpen) return;
@@ -188,6 +241,22 @@ export default function Home() {
 
   return (
     <main className="flex flex-col items-center h-dvh overflow-hidden">
+      <Navbar
+        onChallengeClick={() => setIsChallengeOpen(true)}
+        challengeCompleted={challengeCompleted}
+        onFlashcardsClick={() => setIsFlashcardsOpen(true)}
+        flashcardsDue={flashcardsDue}
+      />
+
+      {showChallengeToast && (
+        <div
+          role="status"
+          className="toast fixed top-20 left-1/2 -translate-x-1/2 z-60 flex items-center gap-2 text-sm px-5 py-2.5 rounded-full"
+        >
+          🎉 Sfida completata — a domani!
+        </div>
+      )}
+
       {!isActive ? (
         <div className="flex flex-col flex-1 items-center justify-center w-full max-w-xl px-4 pb-10">
           <div className="w-full h-72 shrink-0">
@@ -292,6 +361,19 @@ export default function Home() {
       >
         <PanelLeft size={16} />
       </button>
+
+      <DailyChallengeModal
+        isOpen={isChallengeOpen}
+        challenge={challenge}
+        completed={challengeCompleted}
+        onClose={() => setIsChallengeOpen(false)}
+        onAccept={handleAcceptChallenge}
+      />
+
+      <FlashcardsModal
+        isOpen={isFlashcardsOpen}
+        onClose={handleCloseFlashcards}
+      />
 
       <ConversationPanel
         isOpen={isPanelOpen}

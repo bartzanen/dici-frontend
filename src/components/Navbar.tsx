@@ -1,4 +1,20 @@
-export default function Navbar() {
+"use client";
+
+import { Target, Check, Layers } from "lucide-react";
+
+type Props = {
+  onChallengeClick: () => void;
+  challengeCompleted: boolean;
+  onFlashcardsClick: () => void;
+  flashcardsDue: number;
+};
+
+export default function Navbar({
+  onChallengeClick,
+  challengeCompleted,
+  onFlashcardsClick,
+  flashcardsDue,
+}: Props) {
   return (
     <div className="fixed top-4 left-0 right-0 flex justify-center z-50 pointer-events-none">
       <nav
@@ -15,7 +31,46 @@ export default function Navbar() {
         >
           Dici
         </span>
-        {["Stub 1", "Stub 2", "Stub 3", "Stub 4", "Stub 5"].map((item) => (
+
+        <button
+          type="button"
+          onClick={onChallengeClick}
+          className="nav-link relative flex items-center gap-1.5 text-xs px-4 py-2 rounded-full cursor-pointer"
+          style={{ color: "var(--accent)" }}
+        >
+          {challengeCompleted ? <Check size={12} /> : <Target size={12} />}
+          Sfida del giorno
+          {!challengeCompleted && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full"
+              style={{ background: "var(--accent)" }}
+            />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onFlashcardsClick}
+          className="nav-link flex items-center gap-1.5 text-xs px-4 py-2 rounded-full cursor-pointer"
+        >
+          <Layers size={12} />
+          Flashcard
+          {flashcardsDue > 0 && (
+            <span
+              className="text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+              style={{
+                color: "var(--accent)",
+                background: "var(--accent-subtle)",
+                border: "0.5px solid var(--accent-border)",
+              }}
+            >
+              {flashcardsDue}
+            </span>
+          )}
+        </button>
+
+        {["Stub 3", "Stub 4"].map((item) => (
           <button
             key={item}
             type="button"
