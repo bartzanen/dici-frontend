@@ -1,7 +1,7 @@
 "use client";
 
 import { Database, MonitorCog, Languages } from "lucide-react";
-import { API_URL } from "@/lib/api";
+import { getModelConfig } from "@/lib/modelConfig";
 import { useLang } from "@/lib/i18n";
 
 type Props = {
@@ -13,6 +13,8 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
   const { lang, setLang, t } = useLang();
 
   if (!isOpen) return null;
+
+  const { url } = getModelConfig();
 
   return (
     <div
@@ -65,7 +67,7 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
               {t.welcome.modelTitle}
             </span>
             {t.welcome.modelDesc}
-            <code style={{ color: "var(--accent)" }}>{API_URL}</code>
+            <code style={{ color: "var(--accent)" }}>{url}</code>
             {t.welcome.modelDescEnd}
           </p>
         </div>

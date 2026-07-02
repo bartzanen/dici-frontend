@@ -356,6 +356,26 @@ textarea:focus-visible {
   border-color: #c96e6e66;
 }
 
+.settings-input {
+  background: var(--background-surface);
+  border: 0.5px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.settings-input:focus {
+  border-color: var(--accent-border);
+}
+
+.settings-input::placeholder {
+  color: var(--text-muted);
+}
+
 /* --- Settings switch --- */
 .switch {
   position: relative;

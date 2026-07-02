@@ -141,6 +141,21 @@ export async function deleteConversation(id: number): Promise<void> {
   await withStore("readwrite", (store) => store.delete(id));
 }
 
+export async function renameConversation(
+  id: number,
+  title: string,
+): Promise<void> {
+  const conversation = await getConversation(id);
+  if (!conversation) return;
+  const updated = { ...conversation, title };
+
+  if (inMemoryMode()) {
+    memory.set(id, updated);
+    return;
+  }
+  await withStore("readwrite", (store) => store.put(updated));
+}
+
 /** Delete every conversation but keep the database itself. */
 export async function deleteAllConversations(): Promise<void> {
   memory.clear();

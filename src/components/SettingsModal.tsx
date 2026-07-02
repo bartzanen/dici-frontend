@@ -10,7 +10,12 @@ import {
   Trash2,
   Check,
 } from "lucide-react";
-import { API_URL, pingServer } from "@/lib/api";
+import { pingServer } from "@/lib/api";
+import {
+  DEFAULT_MODEL_CONFIG,
+  getModelConfig,
+  setModelConfig,
+} from "@/lib/modelConfig";
 import { Lang, useLang } from "@/lib/i18n";
 
 type Props = {
@@ -39,11 +44,16 @@ export default function SettingsModal({
   const [deleteStep, setDeleteStep] = useState<"idle" | "confirm" | "done">(
     "idle",
   );
+  const [modelUrl, setModelUrl] = useState("");
+  const [modelName, setModelName] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       setPing({ status: "idle" });
       setDeleteStep("idle");
+      const config = getModelConfig();
+      setModelUrl(config.url);
+      setModelName(config.model);
     }
   }, [isOpen]);
 
@@ -204,9 +214,46 @@ export default function SettingsModal({
                 style={{ color: "var(--text-secondary)" }}
               >
                 {t.settings.modelDesc}
-                <code style={{ color: "var(--accent)" }}>{API_URL}</code>
               </span>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2 pl-[26px]">
+            <label
+              className="flex flex-col gap-1 text-[11px]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {t.settings.serverUrl}
+              <input
+                type="text"
+                className="settings-input"
+                value={modelUrl}
+                placeholder={DEFAULT_MODEL_CONFIG.url}
+                spellCheck={false}
+                onChange={(e) => {
+                  setModelUrl(e.target.value);
+                  setModelConfig({ url: e.target.value });
+                  setPing({ status: "idle" });
+                }}
+              />
+            </label>
+            <label
+              className="flex flex-col gap-1 text-[11px]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {t.settings.modelName}
+              <input
+                type="text"
+                className="settings-input"
+                value={modelName}
+                placeholder={DEFAULT_MODEL_CONFIG.model}
+                spellCheck={false}
+                onChange={(e) => {
+                  setModelName(e.target.value);
+                  setModelConfig({ model: e.target.value });
+                }}
+              />
+            </label>
           </div>
 
           <div className="flex items-center gap-3">
@@ -255,7 +302,7 @@ export default function SettingsModal({
               className="text-[11px] leading-relaxed"
               style={{ color: "var(--text-muted)" }}
             >
-              {t.settings.unreachableHint(API_URL)}
+              {t.settings.unreachableHint(getModelConfig().url)}
             </p>
           )}
         </div>

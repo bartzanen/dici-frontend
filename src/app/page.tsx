@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Mic, ChevronDown, PanelLeft, ArrowUp } from "lucide-react";
+import { Mic, ChevronDown, PanelLeft, ArrowUp, Square } from "lucide-react";
 
 import AvatarFace from "@/components/AvatarFace";
 import TypingIndicator from "@/components/TypingIndicator";
@@ -13,12 +13,13 @@ import SettingsModal from "@/components/SettingsModal";
 import WelcomeModal from "@/components/WelcomeModal";
 import Navbar from "@/components/Navbar";
 
-import { sendMessage } from "@/lib/api";
+import { sendMessage, generateTitle } from "@/lib/api";
 import {
   createConversation,
   getConversation,
   deleteConversation,
   saveMessages,
+  renameConversation,
   wipeConversations,
   deleteAllConversations,
   type StoredMessage,
@@ -79,6 +80,7 @@ function Home() {
   const challengePhase = useRef<"idle" | "kickoff" | "awaiting">("idle");
   // whether the current conversation is a challenge run (drives the system prompt)
   const isChallengeConversation = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const scrollToBottom = () => {
     const el = chatContainerRef.current;
@@ -114,6 +116,9 @@ function Home() {
           content: msg.text,
         }));
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       setMessages((prev) => [...prev, { role: "ai", text: "" }]);
 
@@ -122,32 +127,61 @@ function Home() {
         : conversationPrompt(lang);
 
       let aiText = "";
-      await sendMessage(content, history, system, (token) => {
-        aiText += token;
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            role: "ai",
-            text: updated[updated.length - 1].text + token,
-          };
-          return updated;
-        });
-      });
-
-      // persist only after a successful exchange, so failures never leave
-      // empty conversations behind
-      let currentConversationId = fresh ? null : conversationId;
-      if (!currentConversationId) {
-        const conversation = await createConversation(content.slice(0, 40));
-        setConversationId(conversation.id);
-        currentConversationId = conversation.id;
+      try {
+        await sendMessage(
+          content,
+          history,
+          system,
+          (token) => {
+            aiText += token;
+            setMessages((prev) => {
+              const updated = [...prev];
+              updated[updated.length - 1] = {
+                role: "ai",
+                text: updated[updated.length - 1].text + token,
+              };
+              return updated;
+            });
+          },
+          controller.signal,
+        );
+      } catch (err) {
+        // user pressed stop: keep whatever arrived, everything else is an error
+        if ((err as DOMException)?.name !== "AbortError") throw err;
       }
 
-      await saveMessages(currentConversationId, [
-        ...history,
-        { role: "user", content },
-        { role: "assistant", content: aiText },
-      ]);
+      if (aiText) {
+        // persist only after a (possibly stopped) exchange with content, so
+        // failures never leave empty conversations behind
+        let currentConversationId = fresh ? null : conversationId;
+        const isNewConversation = !currentConversationId;
+        if (!currentConversationId) {
+          const conversation = await createConversation(content.slice(0, 40));
+          setConversationId(conversation.id);
+          currentConversationId = conversation.id;
+        }
+
+        await saveMessages(currentConversationId, [
+          ...history,
+          { role: "user", content },
+          { role: "assistant", content: aiText },
+        ]);
+
+        if (isNewConversation) {
+          // best-effort: upgrade the fallback title in the background
+          const cid = currentConversationId;
+          void generateTitle(content, aiText).then((title) => {
+            if (title) void renameConversation(cid, title);
+          });
+        }
+      } else {
+        // stopped before the first token — drop the empty placeholder
+        setMessages((prev) =>
+          prev.filter(
+            (m, i) => !(i === prev.length - 1 && m.role === "ai" && !m.text),
+          ),
+        );
+      }
     } catch {
       setMessages((prev) => {
         const updated = prev.filter(
@@ -164,6 +198,7 @@ function Home() {
       });
     } finally {
       setIsLoading(false);
+      abortRef.current = null;
     }
   };
 
@@ -298,15 +333,27 @@ function Home() {
       >
         <Mic size={15} />
       </button>
-      <button
-        type="button"
-        aria-label={t.home.sendLabel}
-        onClick={() => handleSend()}
-        disabled={!input.trim() || isLoading}
-        className="send-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
-      >
-        <ArrowUp size={15} />
-      </button>
+      {isLoading ? (
+        <button
+          type="button"
+          aria-label={t.home.stopLabel}
+          title={t.home.stopLabel}
+          onClick={() => abortRef.current?.abort()}
+          className="send-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <Square size={11} fill="currentColor" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label={t.home.sendLabel}
+          onClick={() => handleSend()}
+          disabled={!input.trim()}
+          className="send-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <ArrowUp size={15} />
+        </button>
+      )}
     </div>
   );
 

@@ -56,3 +56,7 @@ How to run it:
 3. If the attempt ignores a requirement of the task (e.g. too few sentences, missing tense), point out the missing part and ask them to extend their answer.
 4. After a good attempt, congratulate them warmly and keep the conversation going on the same theme with one follow-up question.`;
 }
+
+/** One-shot title generation for the history panel (not a chat mode). */
+export const TITLE_SYSTEM = `You generate a title for a conversation between an Italian learner and their tutor.
+Reply with ONLY the title: in Italian, 2-5 words, no quotes, no trailing punctuation, no explanations.`;
