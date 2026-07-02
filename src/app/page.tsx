@@ -29,7 +29,11 @@ import {
   isChallengeCompletedToday,
   markChallengeCompleted,
 } from "@/lib/challenges";
-import { getDueCount, resetFlashcardsCache } from "@/lib/flashcards";
+import {
+  getDueCount,
+  resetFlashcardsCache,
+  addCardIfNew,
+} from "@/lib/flashcards";
 import { incrementMessagesSent } from "@/lib/stats";
 import {
   getStorageConsent,
@@ -37,7 +41,12 @@ import {
   clearAppData,
 } from "@/lib/storage";
 import { LanguageProvider, useLang } from "@/lib/i18n";
-import { conversationPrompt, challengePrompt } from "@/lib/prompts";
+import {
+  conversationPrompt,
+  challengePrompt,
+  parseTags,
+  stripTags,
+} from "@/lib/prompts";
 
 type Message = {
   role: "user" | "ai";
@@ -67,7 +76,7 @@ function Home() {
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
   const [storageEnabled, setStorageEnabled] = useState(false);
   const [challengeCompleted, setChallengeCompleted] = useState(false);
-  const [showChallengeToast, setShowChallengeToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const isActive = messages.length > 0;
   const challenge = getTodayChallenge();
@@ -75,12 +84,16 @@ function Home() {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const userScrolling = useRef(false);
-  // "idle" → challenge not running; "kickoff" → intro message being sent;
-  // "awaiting" → next user message completes the challenge
-  const challengePhase = useRef<"idle" | "kickoff" | "awaiting">("idle");
   // whether the current conversation is a challenge run (drives the system prompt)
   const isChallengeConversation = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastMessage(null), 4000);
+  };
 
   const scrollToBottom = () => {
     const el = chatContainerRef.current;
@@ -91,16 +104,6 @@ function Home() {
   const handleSend = async (text?: string, fresh = false) => {
     const content = (text ?? input).trim();
     if (!content || isLoading) return;
-
-    if (challengePhase.current === "kickoff") {
-      challengePhase.current = "awaiting";
-    } else if (challengePhase.current === "awaiting") {
-      challengePhase.current = "idle";
-      setChallengeCompleted(true);
-      markChallengeCompleted();
-      setShowChallengeToast(true);
-      setTimeout(() => setShowChallengeToast(false), 4000);
-    }
 
     incrementMessagesSent();
     setMessages((prev) => [...prev, { role: "user", text: content }]);
@@ -134,12 +137,11 @@ function Home() {
           system,
           (token) => {
             aiText += token;
+            // hide the machine-tag block while it streams in
+            const visible = stripTags(aiText);
             setMessages((prev) => {
               const updated = [...prev];
-              updated[updated.length - 1] = {
-                role: "ai",
-                text: updated[updated.length - 1].text + token,
-              };
+              updated[updated.length - 1] = { role: "ai", text: visible };
               return updated;
             });
           },
@@ -150,9 +152,45 @@ function Home() {
         if ((err as DOMException)?.name !== "AbortError") throw err;
       }
 
-      if (aiText) {
-        // persist only after a (possibly stopped) exchange with content, so
-        // failures never leave empty conversations behind
+      const tags = parseTags(aiText);
+      const clean = stripTags(aiText);
+
+      // finalize the displayed reply without the tag block
+      setMessages((prev) => {
+        const updated = [...prev];
+        const last = updated[updated.length - 1];
+        if (last?.role === "ai" && !last.error) {
+          if (clean) updated[updated.length - 1] = { role: "ai", text: clean };
+          else updated.pop();
+        }
+        return updated;
+      });
+
+      // words the tutor flagged → flashcard deck
+      if (tags.vocab.length > 0) {
+        const added = tags.vocab.filter((v) =>
+          addCardIfNew({ ...v, source: "conversation" }),
+        ).length;
+        if (added > 0) {
+          setFlashcardsDue(getDueCount());
+          showToast(t.home.vocabToast(added));
+        }
+      }
+
+      // the model judged the challenge attempt as complete
+      if (
+        tags.challengeComplete &&
+        isChallengeConversation.current &&
+        !isChallengeCompletedToday()
+      ) {
+        setChallengeCompleted(true);
+        markChallengeCompleted();
+        showToast(t.home.challengeToast);
+      }
+
+      if (clean) {
+        // persist only exchanges with content, so failures never leave
+        // empty conversations behind
         let currentConversationId = fresh ? null : conversationId;
         const isNewConversation = !currentConversationId;
         if (!currentConversationId) {
@@ -164,23 +202,16 @@ function Home() {
         await saveMessages(currentConversationId, [
           ...history,
           { role: "user", content },
-          { role: "assistant", content: aiText },
+          { role: "assistant", content: clean },
         ]);
 
         if (isNewConversation) {
           // best-effort: upgrade the fallback title in the background
           const cid = currentConversationId;
-          void generateTitle(content, aiText).then((title) => {
+          void generateTitle(content, clean).then((title) => {
             if (title) void renameConversation(cid, title);
           });
         }
-      } else {
-        // stopped before the first token — drop the empty placeholder
-        setMessages((prev) =>
-          prev.filter(
-            (m, i) => !(i === prev.length - 1 && m.role === "ai" && !m.text),
-          ),
-        );
       }
     } catch {
       setMessages((prev) => {
@@ -206,13 +237,11 @@ function Home() {
     setIsChallengeOpen(false);
     setMessages([]);
     setConversationId(null);
-    challengePhase.current = "kickoff";
     isChallengeConversation.current = true;
     handleSend(`Iniziamo la sfida di oggi: "${challenge.title}"!`, true);
   };
 
   const handleSelectConversation = async (id: number) => {
-    challengePhase.current = "idle";
     isChallengeConversation.current = false;
     const conversation = await getConversation(id);
     if (!conversation) return;
@@ -228,7 +257,6 @@ function Home() {
   };
 
   const handleNewConversation = () => {
-    challengePhase.current = "idle";
     isChallengeConversation.current = false;
     setMessages([]);
     setConversationId(null);
@@ -368,12 +396,12 @@ function Home() {
         onSettingsClick={() => setIsSettingsOpen(true)}
       />
 
-      {showChallengeToast && (
+      {toastMessage && (
         <div
           role="status"
           className="toast fixed top-20 left-1/2 -translate-x-1/2 z-60 flex items-center gap-2 text-sm px-5 py-2.5 rounded-full"
         >
-          {t.home.challengeToast}
+          {toastMessage}
         </div>
       )}
 

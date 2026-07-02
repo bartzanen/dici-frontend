@@ -34,6 +34,10 @@ const it = {
     historyOpen: "Apri cronologia conversazioni",
     historyClose: "Chiudi cronologia",
     challengeToast: "🎉 Sfida completata — a domani!",
+    vocabToast: (n: number): string =>
+      n === 1
+        ? "📚 Nuova parola aggiunta alle flashcard"
+        : `📚 ${n} nuove parole aggiunte alle flashcard`,
     errorMessage: "Ops, qualcosa è andato storto. Riprova tra un attimo.",
   },
   challenge: {
@@ -164,6 +168,10 @@ const en: Strings = {
     historyOpen: "Open conversation history",
     historyClose: "Close history",
     challengeToast: "🎉 Challenge completed — see you tomorrow!",
+    vocabToast: (n: number) =>
+      n === 1
+        ? "📚 New word added to your flashcards"
+        : `📚 ${n} new words added to your flashcards`,
     errorMessage: "Oops, something went wrong. Try again in a moment.",
   },
   challenge: {

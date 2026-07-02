@@ -137,9 +137,25 @@ export function reviewCard(id: string, known: boolean): void {
   saveCards(cards);
 }
 
+/** Add a card only if no card with the same front exists. Returns true if added. */
+export function addCardIfNew(input: {
+  front: string;
+  back: string;
+  example?: string;
+  source: CardSource;
+}): boolean {
+  const front = input.front.trim();
+  if (!front) return false;
+  const cards = loadCards();
+  if (cards.some((c) => c.front.trim().toLowerCase() === front.toLowerCase()))
+    return false;
+  addCard({ ...input, front });
+  return true;
+}
+
 /**
- * Add a new card. Future hook: call this from the chat flow when the tutor
- * flags a word the user misused (source: "conversation").
+ * Add a new card. Called from the chat flow when the tutor flags a word
+ * (source: "conversation") and available for future manual adds.
  */
 export function addCard(input: {
   front: string;
