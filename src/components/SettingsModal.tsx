@@ -9,6 +9,7 @@ import {
   Languages,
   Trash2,
   Check,
+  TriangleAlert,
 } from "lucide-react";
 import { pingServer } from "@/lib/api";
 import {
@@ -16,6 +17,7 @@ import {
   getModelConfig,
   setModelConfig,
 } from "@/lib/modelConfig";
+import { isSafari } from "@/lib/browser";
 import { Lang, useLang } from "@/lib/i18n";
 
 type Props = {
@@ -217,6 +219,28 @@ export default function SettingsModal({
               </span>
             </div>
           </div>
+
+          {isSafari() && (
+            <div
+              className="flex gap-2.5 px-3.5 py-3 rounded-xl"
+              style={{
+                background: "#c96e6e14",
+                border: "0.5px solid #c96e6e44",
+              }}
+            >
+              <TriangleAlert
+                size={15}
+                className="shrink-0 mt-0.5"
+                style={{ color: "var(--danger)" }}
+              />
+              <p
+                className="text-xs leading-relaxed"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {t.settings.safariWarning}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-2 pl-[26px]">
             <label

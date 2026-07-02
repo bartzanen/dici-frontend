@@ -1,7 +1,8 @@
 "use client";
 
-import { Database, MonitorCog, Languages } from "lucide-react";
+import { Database, MonitorCog, Languages, TriangleAlert } from "lucide-react";
 import { getModelConfig } from "@/lib/modelConfig";
+import { isSafari } from "@/lib/browser";
 import { useLang } from "@/lib/i18n";
 
 type Props = {
@@ -71,6 +72,28 @@ export default function WelcomeModal({ isOpen, onChoose }: Props) {
             {t.welcome.modelDescEnd}
           </p>
         </div>
+
+        {isSafari() && (
+          <div
+            className="flex gap-3 px-4 py-3.5 rounded-2xl"
+            style={{
+              background: "#c96e6e14",
+              border: "0.5px solid #c96e6e44",
+            }}
+          >
+            <TriangleAlert
+              size={18}
+              className="shrink-0 mt-0.5"
+              style={{ color: "var(--danger)" }}
+            />
+            <p
+              className="text-xs leading-relaxed"
+              style={{ color: "var(--text-primary)" }}
+            >
+              {t.welcome.safariWarning}
+            </p>
+          </div>
+        )}
 
         <div
           className="flex gap-3 px-4 py-3.5 rounded-2xl"
