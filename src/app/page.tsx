@@ -20,6 +20,7 @@ import {
   deleteConversation,
   saveMessages,
   wipeConversations,
+  deleteAllConversations,
   type StoredMessage,
 } from "@/lib/db";
 import {
@@ -27,9 +28,13 @@ import {
   isChallengeCompletedToday,
   markChallengeCompleted,
 } from "@/lib/challenges";
-import { getDueCount } from "@/lib/flashcards";
+import { getDueCount, resetFlashcardsCache } from "@/lib/flashcards";
 import { incrementMessagesSent } from "@/lib/stats";
-import { getStorageConsent, setStorageConsent } from "@/lib/storage";
+import {
+  getStorageConsent,
+  setStorageConsent,
+  clearAppData,
+} from "@/lib/storage";
 import { LanguageProvider, useLang } from "@/lib/i18n";
 
 type Message = {
@@ -200,6 +205,20 @@ function Home() {
   const handleDeleteConversation = async (id: number) => {
     await deleteConversation(id);
     if (conversationId === id) handleNewConversation();
+  };
+
+  const handleDeleteAllConversations = async () => {
+    await deleteAllConversations();
+    handleNewConversation();
+  };
+
+  const handleDeleteEverything = () => {
+    wipeConversations();
+    clearAppData();
+    resetFlashcardsCache();
+    handleNewConversation();
+    setChallengeCompleted(false);
+    setFlashcardsDue(getDueCount());
   };
 
   useEffect(() => {
@@ -427,6 +446,7 @@ function Home() {
         onClose={() => setIsSettingsOpen(false)}
         storageEnabled={storageEnabled}
         onStorageChange={handleStorageChoice}
+        onDeleteAll={handleDeleteEverything}
       />
 
       <WelcomeModal isOpen={isWelcomeOpen} onChoose={handleStorageChoice} />
@@ -437,6 +457,7 @@ function Home() {
         onSelect={handleSelectConversation}
         onNew={handleNewConversation}
         onDelete={handleDeleteConversation}
+        onDeleteAll={handleDeleteAllConversations}
         currentId={conversationId}
       />
     </main>

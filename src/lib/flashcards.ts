@@ -80,6 +80,11 @@ function seedCards(): Flashcard[] {
  */
 let memoryCards: Flashcard[] | null = null;
 
+/** Forget the in-memory deck — used after a full data wipe so seeds reload fresh. */
+export function resetFlashcardsCache(): void {
+  memoryCards = null;
+}
+
 function loadCards(): Flashcard[] {
   try {
     const raw = storageGet(STORAGE_KEY);

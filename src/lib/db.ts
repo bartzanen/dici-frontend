@@ -33,7 +33,7 @@ const STORE = "conversations";
 const memory = new Map<number, Conversation>();
 let memoryNextId = 1;
 
-function useMemory(): boolean {
+function inMemoryMode(): boolean {
   return !storageAllowed() || typeof indexedDB === "undefined";
 }
 
@@ -81,7 +81,7 @@ export async function createConversation(
     messages: [] as StoredMessage[],
   };
 
-  if (useMemory()) {
+  if (inMemoryMode()) {
     const id = memoryNextId++;
     memory.set(id, { id, ...conversation });
     return { id, title };
@@ -94,7 +94,7 @@ export async function createConversation(
 }
 
 export async function getConversations(): Promise<ConversationSummary[]> {
-  const all = useMemory()
+  const all = inMemoryMode()
     ? [...memory.values()]
     : await withStore<Conversation[]>("readonly", (store) => store.getAll());
 
@@ -111,7 +111,7 @@ export async function getConversations(): Promise<ConversationSummary[]> {
 export async function getConversation(
   id: number,
 ): Promise<Conversation | undefined> {
-  if (useMemory()) return memory.get(id);
+  if (inMemoryMode()) return memory.get(id);
   return withStore<Conversation | undefined>("readonly", (store) =>
     store.get(id),
   );
@@ -126,7 +126,7 @@ export async function saveMessages(
   if (!conversation) return;
   const updated = { ...conversation, messages };
 
-  if (useMemory()) {
+  if (inMemoryMode()) {
     memory.set(id, updated);
     return;
   }
@@ -134,11 +134,19 @@ export async function saveMessages(
 }
 
 export async function deleteConversation(id: number): Promise<void> {
-  if (useMemory()) {
+  if (inMemoryMode()) {
     memory.delete(id);
     return;
   }
   await withStore("readwrite", (store) => store.delete(id));
+}
+
+/** Delete every conversation but keep the database itself. */
+export async function deleteAllConversations(): Promise<void> {
+  memory.clear();
+  memoryNextId = 1;
+  if (inMemoryMode()) return;
+  await withStore("readwrite", (store) => store.clear());
 }
 
 /** Wipe everything — used when the user revokes storage consent. */

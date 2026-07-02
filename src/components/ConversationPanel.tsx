@@ -17,6 +17,7 @@ type Props = {
   onSelect: (id: number) => void;
   onNew: () => void;
   onDelete: (id: number) => void;
+  onDeleteAll: () => Promise<void> | void;
   currentId: number | null;
 };
 
@@ -28,10 +29,12 @@ export default function ConversationPanel({
   onSelect,
   onNew,
   onDelete,
+  onDeleteAll,
   currentId,
 }: Props) {
   const { t } = useLang();
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   const formatDate = (iso: string) => {
     const date = new Date(iso);
@@ -51,6 +54,7 @@ export default function ConversationPanel({
 
   useEffect(() => {
     if (isOpen) fetchConversations();
+    else setConfirmDeleteAll(false);
   }, [isOpen]);
 
   return (
@@ -87,12 +91,33 @@ export default function ConversationPanel({
           {t.panel.newConversation}
         </button>
 
-        <p
-          className="text-[11px] uppercase tracking-wider px-2 pb-1"
-          style={{ color: "var(--text-muted)" }}
-        >
-          {t.panel.recent}
-        </p>
+        <div className="flex items-center justify-between px-2 pb-1">
+          <p
+            className="text-[11px] uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            {t.panel.recent}
+          </p>
+          {conversations.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirmDeleteAll) {
+                  setConfirmDeleteAll(true);
+                  return;
+                }
+                await onDeleteAll();
+                setConfirmDeleteAll(false);
+                fetchConversations();
+              }}
+              className="panel-delete flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md cursor-pointer"
+              style={confirmDeleteAll ? { color: "var(--danger)" } : undefined}
+            >
+              <Trash2 size={11} />
+              {confirmDeleteAll ? t.panel.deleteAllConfirm : t.panel.deleteAll}
+            </button>
+          )}
+        </div>
 
         {conversations.length === 0 && (
           <div

@@ -97,6 +97,12 @@ const it = {
     unreachable: "Non raggiungibile",
     unreachableHint: (url: string): string =>
       `Controlla che il modello sia avviato sul tuo computer e che risponda su ${url}.`,
+    dangerTitle: "Elimina tutti i dati",
+    dangerDesc:
+      "Cancella per sempre conversazioni, flashcard, sfide e statistiche da questo dispositivo.",
+    dangerButton: "Elimina tutto",
+    dangerConfirm: "Clicca di nuovo per confermare",
+    dangerDone: "Dati eliminati",
   },
   welcome: {
     title: "Ciao, benvenuto su Dici! 👋",
@@ -124,6 +130,8 @@ const it = {
     today: "Oggi",
     yesterday: "Ieri",
     daysAgo: (n: number): string => `${n} giorni fa`,
+    deleteAll: "Elimina tutte",
+    deleteAllConfirm: "Sicuro?",
   },
 };
 
@@ -210,6 +218,12 @@ const en: Strings = {
     unreachable: "Unreachable",
     unreachableHint: (url: string) =>
       `Make sure the model is running on your computer and responding at ${url}.`,
+    dangerTitle: "Delete all data",
+    dangerDesc:
+      "Permanently erase conversations, flashcards, challenges and stats from this device.",
+    dangerButton: "Delete everything",
+    dangerConfirm: "Click again to confirm",
+    dangerDone: "Data deleted",
   },
   welcome: {
     title: "Hi, welcome to Dici! 👋",
@@ -236,6 +250,8 @@ const en: Strings = {
     today: "Today",
     yesterday: "Yesterday",
     daysAgo: (n: number) => `${n} days ago`,
+    deleteAll: "Delete all",
+    deleteAllConfirm: "Sure?",
   },
 };
 

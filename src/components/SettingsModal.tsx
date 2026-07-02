@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Database, MonitorCog, RefreshCw, Languages } from "lucide-react";
+import {
+  Settings,
+  Database,
+  MonitorCog,
+  RefreshCw,
+  Languages,
+  Trash2,
+  Check,
+} from "lucide-react";
 import { API_URL, pingServer } from "@/lib/api";
 import { Lang, useLang } from "@/lib/i18n";
 
@@ -10,6 +18,7 @@ type Props = {
   onClose: () => void;
   storageEnabled: boolean;
   onStorageChange: (enabled: boolean) => void;
+  onDeleteAll: () => void;
 };
 
 type PingState =
@@ -23,12 +32,19 @@ export default function SettingsModal({
   onClose,
   storageEnabled,
   onStorageChange,
+  onDeleteAll,
 }: Props) {
   const { lang, setLang, t } = useLang();
   const [ping, setPing] = useState<PingState>({ status: "idle" });
+  const [deleteStep, setDeleteStep] = useState<"idle" | "confirm" | "done">(
+    "idle",
+  );
 
   useEffect(() => {
-    if (isOpen) setPing({ status: "idle" });
+    if (isOpen) {
+      setPing({ status: "idle" });
+      setDeleteStep("idle");
+    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -241,6 +257,60 @@ export default function SettingsModal({
             >
               {t.settings.unreachableHint(API_URL)}
             </p>
+          )}
+        </div>
+
+        <div
+          className="h-px"
+          style={{ background: "var(--border)" }}
+          aria-hidden="true"
+        />
+
+        {/* Danger zone */}
+        <div className="flex flex-col gap-3">
+          <div className="flex gap-2.5">
+            <Trash2
+              size={16}
+              className="shrink-0 mt-0.5"
+              style={{ color: "var(--danger)" }}
+            />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{t.settings.dangerTitle}</span>
+              <span
+                className="text-xs leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {t.settings.dangerDesc}
+              </span>
+            </div>
+          </div>
+
+          {deleteStep === "done" ? (
+            <span
+              className="flex items-center gap-1.5 text-xs px-1"
+              style={{ color: "#7ec9a0" }}
+            >
+              <Check size={13} />
+              {t.settings.dangerDone}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (deleteStep === "idle") {
+                  setDeleteStep("confirm");
+                  return;
+                }
+                onDeleteAll();
+                setDeleteStep("done");
+              }}
+              className="danger-btn self-start flex items-center gap-2 text-xs px-4 py-2 rounded-full cursor-pointer"
+            >
+              <Trash2 size={12} />
+              {deleteStep === "confirm"
+                ? t.settings.dangerConfirm
+                : t.settings.dangerButton}
+            </button>
           )}
         </div>
       </div>
